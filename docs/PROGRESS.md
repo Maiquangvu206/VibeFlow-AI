@@ -77,3 +77,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 ## M1 · Xác minh bảo mật · 14/12/2026
 
 - M1-01. CI 49307909465 của 6ef3f86 PASS 4 job. Bổ sung kiểm tra đổi thư mục sau xác thực, tên riêng tư và tạo độc quyền. Linux pytest workspace 4/4, Ruff, mypy và mypy --platform win32 cho adapter PASS. Chưa thử handle mới trên Windows thật.
+
+- M1-04/05 Docker Linux local không mount host, stdin fixture lành tính. PASS cgroup v2 CPU 0,5, RAM 128 MiB, PID 16, tmpfs 8 MiB, chỉ loopback, không capability, timeout và SIGTERM nhóm tiến trình. Chưa có provider thực, không suy ra an toàn workload.
