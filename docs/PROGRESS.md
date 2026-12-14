@@ -49,3 +49,7 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 ## Nghiệm thu cuối M0
 
 - 1754217, CI 49299856633 PASS 4/4, kiểm tra log WebView, sidecar và metadata 4 artifact. SKIPPED chỉ bước khác OS. Đạt DoD M0, chuyển M1 theo yêu cầu.
+
+## M1 · 14/12/2026
+
+- M1-01 Store và migration 001. pytest 10/10, Ruff và mypy 11 file PASS Linux. SQLite backup API, restore sang file mới. Chờ thử native và workspace.
