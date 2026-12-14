@@ -1,5 +1,67 @@
 # M1 · Secure Foundation · 14/12/2026
 
+**BLOCKED · chưa nghiệm thu M1.** M0 đã nghiệm thu. Cổng M1 theo [roadmap](../08-roadmap.md) yêu cầu cách ly, policy, phục hồi và từ chối chạy trên host. Chưa có bằng chứng native cho bản sửa mới, vault thật và tích hợp sandbox. Giữ nguyên Definition of Done. Chưa triển khai M2.
+
+## Bằng chứng CI trước bản sửa
+
+[Run 49307909465](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49307909465) tại 6ef3f8627cf4894324c630179172d0d2e8b6338f. Đã đối chiếu bước, log, mã kiểm thử và metadata artifact khác rỗng. Chưa giải nén artifact. Các bước SKIPPED chỉ là chuẩn bị môi trường của OS khác. Log không báo bỏ qua test.
+
+| Runner | Compile Rust, build React và Tauri | pytest / Vitest / Rust | Sidecar, health và stop | WebView online, offline, Security Center managed và shutdown | Artifact |
+|---|---|---|---|---|---|
+| [Windows](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49307909465/job/151717263167) | PASS | PASS 21 / 3 / 1 | PASS | PASS | 16764285045 |
+| [Ubuntu 24.04](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49307909465/job/151717263125) | PASS | PASS 21 / 3 / 1 | PASS | PASS | 16763107417 |
+| [macOS](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49307909465/job/151717263279) | PASS | PASS 21 / 3 / 1 | PASS | PASS | 16760823996 |
+
+pytest bao gồm migration 001, rollback, scope A/B, sai owner, policy, audit, phiên hết hạn và thu hồi, Stop qua restart. Windows thử junction, POSIX thử symlink. managed_smoke.py kiểm tra handshake, initialize, stop, từ chối sau revoke, xung đột port và thoát khi đóng pipe. Smoke không chứng minh mọi thao tác trên UI.
+
+[Security](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49307909465/job/151717262438) PASS, artifact 16763196451. Gitleaks sạch, npm 0, pip-audit không phát hiện lỗ hổng đã biết, Cargo audit 378 dependency. Cảnh báo yanked pin-project-lite 0.2.16 khi cài công cụ cargo-audit 0.22.1 thuộc toolchain, lock của ứng dụng dùng 0.2.19. Theo dõi bản công cụ mới. pip-audit --no-deps phụ thuộc danh sách đầy đủ từ lock, chưa kiểm chứng nguồn gói bằng hash trong bước scan. Cảnh báo deprecation TestClient/httpx và telemetry cần theo dõi khi cập nhật. Windows copy thay hardlink ảnh hưởng thời gian cài.
+
+## Blocker ban đầu và xử lý
+
+| Vấn đề và nguyên nhân | Thay đổi và mức xác minh |
+|---|---|
+| Thiếu kết quả native và junction | PASS ở 6ef3f86 theo bảng trên. NOT_RUN trên mã mới. |
+| Đổi cây sau khi kiểm tra đường dẫn | f04d078 giữ descriptor POSIX hoặc handle Windows, so danh tính file, từ chối redirect, hardlink, tên riêng tư và ghi đè. PASS Linux khi thay thư mục bằng symlink giữa kiểm tra và mở. Chưa bảo đảm trước cùng UID, mount cùng thiết bị hoặc đổi thư mục cha dữ liệu SQLite. |
+| Approval cũ, tự duyệt, mở Stop sai chủ | 039d958 kiểm tra UUID, digest, TTL, phiên bản đang áp dụng và quyền chủ cài đặt. Resume hủy grant cũ trong scope. PASS Linux. Phiên pipe không xác minh lại người dùng OS. |
+| Lỗi probe hoặc hủy, quota chỉ khai báo | f730a50 trả BLOCKED nếu probe lỗi, kiểm tra Stop còn hiệu lực khi hủy lỗi và cho phép thử hủy lại. Fake chỉ chứng minh contract. expire cần được gọi, chưa có scheduler cưỡng chế liên tục. |
+| Provider OCI/VM chưa thực thi workload | fa4bdab PASS fixture Docker Linux riêng. Gateway sản phẩm vẫn BLOCKED, không fallback host. Chưa chứng minh cách ly workload, chặn đọc secret, quota và thu hồi cả cây qua gateway sau crash. |
+| Backup SQLite thiếu blob | 0b84b10 PASS Linux. Sao lưu một project, xác minh DB bằng receipt lưu riêng, kiểm tra mọi blob, phục hồi sang đích mới ở trạng thái Stop và pause. Test sai owner, nhiều project, DB và blob bị sửa, đích tồn tại. Chưa thử mất máy thật. Xem [giới hạn](../02-architecture.md). |
+| Vault thật chưa có tài khoản thử | NOT_RUN trên ba OS. Adapter không fallback plaintext. Chỉ kiểm tra contract, không ghi khóa thật. DB và backup không mã hóa, tên file không thay thế DLP. |
+| Giới hạn mô hình tin cậy | Audit chưa có neo độc lập chống cắt đuôi hoặc tính lại hash. UI tin cậy, một project active, phê duyệt và vault chỉ xem. Chưa kiểm chứng chữ ký toàn bộ sidecar. |
+
+## Hồi quy đến 0b84b10
+
+| Kiểm tra | Windows | Linux Docker | macOS |
+|---|---|---|---|
+| Backend M0/M1, Ruff, mypy | NOT_RUN | PASS 27 test, 27 file typecheck | NOT_RUN |
+| Biome, tsc, Vitest và Vite | NOT_RUN | PASS 3 test và build | NOT_RUN |
+| Rust bridge, sidecar PyInstaller, health, stop, managed và IPC | NOT_RUN | PASS 1 Rust và smoke | NOT_RUN |
+| Tauri release và runtime WebView mới | NOT_RUN | NOT_RUN | NOT_RUN |
+| Vault native | NOT_RUN | NOT_RUN | NOT_RUN |
+| Sandbox qua gateway với workload thật | BLOCKED | BLOCKED | BLOCKED |
+
+FAIL ban đầu do dùng node_modules Windows thiếu Biome Linux và mypy không suy được kiểu hàng SQLite. PASS sau npm ci --ignore-scripts trong tmpfs và kiểm tra kiểu ở recovery.py. PyInstaller báo thiếu pysqlite2 và MySQLdb tùy chọn, smoke sử dụng sqlite3 thành công.
+
+Kiểm tra local PASS actionlint, hai test CSP và capabilities, npm audit trên dependency công khai trong lock, pip-audit theo uv.lock và Gitleaks 8.28.0 --all --redact trên 34 commit đến 0b84b10. Cargo audit local NOT_RUN, Cargo.lock không đổi. Health công khai chỉ GET trên 127.0.0.1:8765, CORS chỉ cho origin dev loopback và hai origin Tauri. API quản trị qua pipe, session có TTL và revoke. Không cấp quyền shell cho WebView.
+
+### Tái lập và điều kiện nghiệm thu
+
+Trong runner tách biệt chạy [workflow](../../.github/workflows/m0.yml) với đúng SHA sau khi chủ repo push. Kiểm tra XML đủ 27 pytest, 3 Vitest, log Rust, sidecar, WebView managed và shutdown, bốn artifact, audit mới và junction với handle Windows. Thử vault ghi, đọc và xóa giá trị giả trong tài khoản dùng một lần trên từng OS. Kiểm tra khôi phục [theo kiến trúc](../02-architecture.md) trên bản sao độc lập.
+
+Fixture dưới đây chỉ dùng khi có sẵn Docker Linux cgroup v2 và image đã xác minh. Chạy từ PowerShell ở gốc repo.
+
+```powershell
+Get-Content -Raw scripts/oci_fixture.py | docker run --rm --pull never -i --network none --read-only --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --memory 128m --memory-swap 128m --cpus 0.5 --pids-limit 16 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=8m python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 python -I -
+```
+
+PASS UID 1000, root chỉ đọc, không capability, no-new-privileges, chỉ loopback, không mount host hay socket. Đọc cgroup thực CPU 0,5, RAM 128 MiB, PID 16 và tmpfs 8 MiB. Timeout 0,3 giây và SIGTERM dừng nhóm cha/con thử. Chưa thử tải vượt hạn mức. Trước khi nghiệm thu cần xác minh provider cô lập qua gateway bằng fixture lành tính, không secret thật, chỉ workspace thử, kiểm tra quota, từ chối mạng, timeout, Stop và thu hồi sau crash. Không mở quyền host để chạy thử.
+
+---
+
+## Hồ sơ lịch sử trước CI tại f12d1ce
+
+Các trạng thái và hướng dẫn chờ CI bên dưới là ghi nhận cũ. Dùng các bảng trên cho quyết định hiện tại.
+
 **BLOCKED — chưa nghiệm thu M1.** M0 PASS ở 1754217, [CI 49299856633](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49299856633), commit nghiệm thu 46f6243. M1 kiểm tra cục bộ qua f12d1ce. Không dùng kết quả M0 để xác nhận M1. Chưa push hoặc triển khai M2.
 
 ## Thay đổi và bằng chứng

@@ -85,3 +85,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1-04/05. Probe lỗi trả BLOCKED, không đưa chẩn đoán vào audit. Fake xác minh Stop giữ khóa khi hủy lỗi và thử lại được. Linux PASS 27 pytest, Ruff và mypy trên cây làm việc gồm recovery. Chưa tích hợp hủy workload thật.
 
 - M1-01 Linux PASS 27 pytest, Ruff, mypy 27 file, IPC Rust, sidecar, health, stop. UI vi/en/ja cập nhật phạm vi backup. Lỗi Biome khác OS được xử lý bằng npm ci trong tmpfs Linux, PASS lint, typecheck, 3 Vitest và build. Chưa thử máy khác.
+
+- Đối chiếu CI 49307909465 với mã mới đến 0b84b10. Gitleaks 34 commit sạch, npm và pip không báo lỗ hổng, CSP và capabilities PASS. Cargo audit PASS trên CI cũ, chưa chạy lại. M1 BLOCKED chờ native mới, vault và tích hợp sandbox. Không push, chưa M2.
