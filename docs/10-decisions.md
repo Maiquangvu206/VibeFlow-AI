@@ -30,5 +30,9 @@ Quyết định M0.1 ngày 14/12/2026 theo xác nhận của chủ sản phẩm
 - M1 hoàn thiện bảo mật, xác thực và quản lý vòng đời tiến trình. Health M0 không chứng minh danh tính backend.
 - M8 đóng gói chính thức sidecar trong Installer và Portable. Không nhúng hoặc tự khởi động sidecar ở bản desktop M0.
 
-## ADR-010 · 14/12/2026 · Kênh quản trị M1 (đã triển khai, chờ xác minh native)
+## ADR-010 · 14/12/2026 · Kênh quản trị M1 (native PASS tại 74aa10a, chờ kiểm tra bản sửa)
 Cần xác thực mà không đưa bearer token vào WebView hoặc vào một listener giả trên cổng cố định. Đã cân nhắc HTTP quản trị và pipe ẩn danh. Chọn pipe riêng do Tauri mở tới sidecar onedir trong cùng thư mục build được tin cậy. Health HTTP vẫn tối thiểu. Hệ quả là phải mở desktop với --managed, chưa quản trị từ trình duyệt, không tự tìm binary trong PATH. Không đổi mốc đóng gói M8. Cần kiểm tra native và tính toàn vẹn bản phân phối trước sử dụng thực.
+
+## ADR-011 · M1 · Xác minh Docker và vault trên runner tạm
+
+Chọn supervisor Linux tách khỏi desktop, chỉ chạy hai workload lành tính qua gateway. Không gắn socket vào container, không chạy code project trên host. Giữ mặc định từ chối nếu thiếu provider. Chưa cho phép workload tổng quát. Mỗi job main kiểm tra vault native bằng giá trị giả trong tài khoản tạm, Linux dùng phiên D-Bus riêng. Không đưa quyền này vào PR. Kết quả skipped không đủ nghiệm thu. Kiểm thử UI tự động từng milestone, kiểm tra thủ công sau MVP theo quyết định người dùng.

@@ -2,7 +2,50 @@
 
 **BLOCKED · chưa nghiệm thu M1.** M0 đã nghiệm thu. Cổng M1 theo [roadmap](../08-roadmap.md) yêu cầu cách ly, policy, phục hồi và từ chối chạy trên host. Chưa có bằng chứng native cho bản sửa mới, vault thật và tích hợp sandbox. Giữ nguyên Definition of Done. Chưa triển khai M2.
 
-## Bằng chứng CI trước bản sửa
+## Security Completion · trạng thái hiện tại đến b16aa61
+
+### Xác minh sau 0b84b10
+
+[CI 49326768041](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49326768041) trên 74aa10a62e9a92d25f5d0df619f68b23310beffd PASS 4/4. Đã soát từng bước, log và metadata artifact. Chỉ bỏ qua prerequisite của OS khác. Mỗi OS có 27 pytest, 3 Vitest, 1 Rust, build release và instrumented, sidecar health và stop, WebView online/offline, Security Center managed và shutdown. Bao gồm sửa đường dẫn, approval, kiểm tra backup + blob tại 0b84b10. Chưa có test gateway Docker và vault native trong SHA này.
+
+| Hệ điều hành và job | Build | Hồi quy | Sidecar và WebView | Artifact |
+|---|---|---|---|---|
+| [Windows](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49326768041/job/151784646144) | PASS | PASS | PASS | 16776371233 |
+| [Ubuntu](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49326768041/job/151784646612) | PASS | PASS | PASS | 16776855426 |
+| [macOS](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49326768041/job/151784646098) | PASS | PASS | PASS | 16775027426 |
+
+[Security](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49326768041/job/151784645535) PASS, artifact 16774359666. Gitleaks sạch, npm 0, pip-audit không phát hiện lỗ hổng đã biết, Cargo audit 378 dependency. Lockfile không thay đổi ở bản sửa mới.
+
+### Bản sửa sau 74aa10a
+
+| Kiểm tra | Windows | Linux local cách ly | macOS |
+|---|---|---|---|
+| Backend, Ruff, mypy | NOT_RUN | PASS 30 pytest, 31 file mypy | NOT_RUN |
+| Biome, TypeScript, Vitest và Vite | NOT_RUN | PASS 3 test và build | NOT_RUN |
+| Rust bridge, sidecar đóng gói, HTTP, stop, IPC | NOT_RUN | PASS 2 test Rust và smoke | NOT_RUN |
+| Native Tauri/WebView | NOT_RUN | NOT_RUN | NOT_RUN |
+| Vault native trong tài khoản thử | BLOCKED | BLOCKED | BLOCKED |
+| Worker Docker độc lập | NOT_RUN | PASS | NOT_RUN |
+| Docker qua gateway, Stop, crash và cleanup | NOT_RUN | BLOCKED | NOT_RUN |
+
+- bea3edd và b16aa61 bổ sung DockerProvider, giới hạn digest, scope, CPU, RAM, swap, PID, tmpfs, alarm và scheduler. Linux Docker thật chạy đúng WORKER từ oci.py. Lượt đầu chạy detached với stdin không nhận EOF, đã dừng container thử và chạy lại bằng python -I -c. Chế độ pressure ghi CPU_PID_OK sau khi cgroup ghi nhận throttle ở 0,5 CPU và từ chối tạo thêm tiến trình tại 8 PID. Cấp phát 144 MiB trong cgroup 128 MiB trả exit 137 và OOMKilled=true. Chế độ hold in READY rồi thoát 124 sau 3 giây. Kiểm tra UID, capability, no-new-privileges, root chỉ đọc, tmpfs riêng, chỉ loopback, không truyền secret hay mount host. Chưa thử workspace chứa dữ liệu thật.
+- Scheduler mock PASS kiểm tra hết hạn, từ chối digest lạ và ngăn nhận việc khi có lease chưa thu hồi. Chưa chạy trọn backend/oci_smoke.py tại local vì supervisor thử cũng bị cách ly khỏi daemon, không mount socket hoặc chạy mã sinh trên laptop. Không dùng PASS worker để công nhận gateway.
+- 1fe7a3f kiểm tra lỗi save/load/remove không lộ giá trị giả. Local thiếu tài khoản vault dùng một lần, image Linux không có D-Bus và gnome-keyring. Native NOT_RUN trên CI mới.
+- 241482e kiểm tra lại file và active, từ chối backup thay đổi giữa chừng, chặn audit hỏng. 045de6f giới hạn môi trường sidecar, reparse Windows và hardlink Unix. Còn rủi ro tác nhân cùng quyền đổi đường dẫn, audit mất đuôi, backup chưa mã hóa và thiếu chữ ký toàn bộ onedir. Chưa thử phục hồi sau mất máy.
+- actionlint, CSP và capabilities PASS. npm audit và pip-audit local không báo lỗ hổng đã biết. Cargo audit mới NOT_RUN. PyInstaller cảnh báo hai driver tùy chọn pysqlite2 và MySQLdb, smoke sqlite3 vẫn hoạt động.
+
+### Điều kiện còn thiếu
+
+1. Sau khi chủ repo push thủ công lên main, chạy [workflow](../../.github/workflows/m0.yml) trên GitHub-hosted runner tạm. Không dùng PR để xác nhận các bước giới hạn cho main. Soát SHA, status.txt, pytest.xml, vitest.xml và log WebView trên từng OS. Yêu cầu đủ 30 pytest, 3 Vitest, 2 Rust, security audit và không bỏ qua bước bắt buộc.
+2. Ubuntu riêng cần /usr/bin/docker, daemon Unix cục bộ, cgroup v2 và quyền tải image ghim digest. Kiểm tra oci.txt đủ bốn kết quả gồm áp lực tài nguyên, hết hạn, Stop và phục hồi sau khi supervisor thoát. Cần xác minh xóa cả container có tiến trình con. Không cấp socket cho worker.
+3. Cần WinVault, Keychain và Secret Service có phiên mở khóa trên tài khoản runner thử. Xác minh vault.txt từng OS ghi nhận ghi, đọc, sai owner, cách ly và xóa. Không cần khóa thật. Nếu thiếu dịch vụ, giữ BLOCKED.
+4. Đối chiếu các rủi ro với [Threat Model](../06-security.md) và [ADR-011](../10-decisions.md). Giữ UI tự động mỗi milestone, kiểm tra thủ công sau MVP. M1 chưa đạt cổng, chưa sang M2.
+
+---
+
+## Lịch sử kiểm tra trước Security Completion
+
+### Bằng chứng CI trước bản sửa
 
 [Run 49307909465](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49307909465) tại 6ef3f8627cf4894324c630179172d0d2e8b6338f. Đã đối chiếu bước, log, mã kiểm thử và metadata artifact khác rỗng. Chưa giải nén artifact. Các bước SKIPPED chỉ là chuẩn bị môi trường của OS khác. Log không báo bỏ qua test.
 

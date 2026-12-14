@@ -97,3 +97,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1-03 Docker Linux PASS 2 Rust test, PyInstaller, HTTP, stop, managed và IPC. Native CI 74aa10a trước sửa PASS 4 job, cần chạy lại native cho allowlist môi trường và reparse Windows.
 
 - M1-05. Worker thật tự thoát 124 sau 3 giây, pressure trả CPU_PID_OK và OOMKilled 137. Sau sửa lease, PASS 30 pytest, Ruff, mypy 31 file. Chờ test supervisor qua Docker trên CI main.
+
+- M1 BLOCKED. CI 49326768041 PASS tại 74aa10a. Đến b16aa61 Linux PASS 30 pytest, 3 Vitest, 2 Rust, build web, smoke managed, CSP, capabilities, npm và pip audit. Cần runner main cho gateway Docker, vault và native mới. Chỉ kiểm tra UI tự động đến hết MVP. Chưa M2.
