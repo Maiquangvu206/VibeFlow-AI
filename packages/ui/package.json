@@ -1,1 +1,1 @@
-{"name":"@vibeflow/ui","private":true,"exports":"./src/index.tsx","dependencies":{"react":"19.2.4","i18next":"25.7.3"}}
+{"name":"@vibeflow/ui","private":true,"exports":"./src/index.tsx","dependencies":{"i18next":"25.10.10","react":"19.2.4"}}

@@ -23,3 +23,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - ADR-009 đã chốt, thay câu hỏi tại M0. git status sạch lúc bắt đầu ở c3aba14. Đã đối chiếu roadmap và lịch sử, chờ smoke.
 
 - Smoke Linux x64 trong Docker --network none với PyInstaller, python smoke.py PASS cho HTTP, dừng và đóng listener. Ruff, mypy 7 file, pytest 4/4 PASS. Feature smoke còn chờ native.
+
+- npm audit trên gói công khai từ 5 còn 1 moderate i18next. esbuild 0.28.2 trong khoảng Vite hỗ trợ. npm run lint, typecheck, npm test và build PASS. pip-audit báo PYSEC-2026-1845. Chưa nâng major.
