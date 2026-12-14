@@ -41,3 +41,18 @@ def test_reject_unrelated_files(tmp_path: Path) -> None:
     assert path.read_bytes() == b"preserve"
     with pytest.raises(FileExistsError):
         Store(tmp_path / "other").backup(path.with_name("other"))
+
+
+def test_restore_rejects_schema_drift(tmp_path: Path) -> None:
+    store = Store(tmp_path / "db")
+    altered = tmp_path / "snapshot"
+    store.backup(altered)
+    db = sqlite3.connect(altered)
+    try:
+        db.execute("ALTER TABLE profiles ADD COLUMN unexpected TEXT")
+        db.commit()
+    finally:
+        db.close()
+    with pytest.raises(ValueError, match="schema"):
+        snapshot(altered, tmp_path / "copy")
+    assert not (tmp_path / "copy").exists()

@@ -67,3 +67,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - Security Center 10 mục, IPC trạng thái thực, snapshot thủ công, dừng, pause, sao lưu và khôi phục bản sao. npm run lint, typecheck, Vitest 3/3, Vite build PASS. IPC giả trong jsdom, chưa xác minh giao diện native M1.
 
 - Bổ sung job step managed cho Windows, Ubuntu, macOS trong workflow M1. PASS actionlint, rustfmt, policy 2/2, Ruff và mypy --platform win32 23 file. Native mới NOT_RUN.
+
+- M1-01 kiểm tra định danh gốc, hardlink DB, schema và cờ stop trước restore. Linux pytest 21/21, Ruff và mypy 23 file PASS. Kiểm tra không loại trừ mọi race trên cây do tiến trình cùng quyền sửa đồng thời.

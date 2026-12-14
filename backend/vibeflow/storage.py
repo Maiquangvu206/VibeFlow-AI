@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Connection, URL
 from sqlalchemy.pool import NullPool
 
-from .migration_001 import TABLES, revision, upgrade
+from .migration_001 import TABLES, definition, revision, upgrade
 
 
 @dataclass(frozen=True)
@@ -24,15 +24,22 @@ class Scope:
 
 
 def validate(path: Path) -> None:
-    if not path.is_file() or path.is_symlink():
+    if not path.is_file() or path.is_symlink() or path.stat().st_nlink != 1:
         raise ValueError("invalid database")
     db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
     try:
-        names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if not TABLES.keys() <= names or "alembic_version" not in names:
+        db.execute("PRAGMA trusted_schema=OFF")
+        schema = dict(db.execute(
+            "SELECT name,sql FROM sqlite_master WHERE type IN ('table','view','trigger')"
+        ))
+        if set(schema) != {*TABLES, "alembic_version", "sqlite_sequence"}:
             raise ValueError("foreign database")
+        if any(schema[key] != definition(key) for key in TABLES):
+            raise ValueError("schema mismatch")
         if db.execute("SELECT version_num FROM alembic_version").fetchall() != [(revision,)]:
             raise ValueError("unsupported revision")
+        if db.execute("SELECT stopped FROM control WHERE id=1").fetchone() not in ((0,), (1,)):
+            raise ValueError("invalid control state")
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)] or db.execute(
             "PRAGMA foreign_key_check"
         ).fetchone():
@@ -60,6 +67,7 @@ class Store:
     """One trusted control plane per private application directory."""
 
     def __init__(self, path: Path):
+        path = path.absolute()
         self.path = path
         self.lock = RLock()
         fresh = not path.exists()
@@ -67,6 +75,7 @@ class Store:
             path.touch(mode=0o600, exist_ok=False)
         else:
             validate(path)
+        self._identity = path.stat()
         self._engine = create_engine(
             URL.create("sqlite", database=str(path)), poolclass=NullPool,
             hide_parameters=True, connect_args={"timeout": 5},
@@ -79,15 +88,22 @@ class Store:
 
     @contextmanager
     def _transaction(self) -> Iterator[Connection]:
-        with self.lock, self._engine.connect() as c:
-            c.exec_driver_sql("PRAGMA foreign_keys=ON")
-            c.exec_driver_sql("BEGIN IMMEDIATE")
-            try:
-                yield c
-                c.commit()
-            except BaseException:
-                c.rollback()
-                raise
+        with self.lock:
+            current = self.path.lstat()
+            if (self.path.is_symlink() or current.st_nlink != 1
+                    or current.st_ino != self._identity.st_ino
+                    or current.st_dev != self._identity.st_dev):
+                raise PermissionError("database replaced")
+            with self._engine.connect() as c:
+                c.exec_driver_sql("PRAGMA trusted_schema=OFF")
+                c.exec_driver_sql("PRAGMA foreign_keys=ON")
+                c.exec_driver_sql("BEGIN IMMEDIATE")
+                try:
+                    yield c
+                    c.commit()
+                except BaseException:
+                    c.rollback()
+                    raise
 
     @contextmanager
     def scoped(self, scope: Scope) -> Iterator[Connection]:

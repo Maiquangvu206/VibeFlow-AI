@@ -33,13 +33,16 @@ TABLES = {
 }
 
 
+def definition(name: str) -> str:
+    stamp = "created TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+    return f"CREATE TABLE {name} ({stamp}, {TABLES[name]})"
+
+
 def upgrade(conn: Connection) -> None:
     op = Operations(MigrationContext.configure(conn))
     op.execute("CREATE TABLE alembic_version(version_num VARCHAR(32) PRIMARY KEY)")
-    for name, columns in TABLES.items():
-        # Timestamp must precede table constraints.
-        definition = "created TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), " + columns
-        op.execute(f"CREATE TABLE {name} ({definition})")
+    for name in TABLES:
+        op.execute(definition(name))
     op.execute("CREATE INDEX audit_lookup ON audit(project_id,seq)")
     op.execute("INSERT INTO control(id) VALUES (1)")
     conn.exec_driver_sql("INSERT INTO alembic_version VALUES (?)", (revision,))

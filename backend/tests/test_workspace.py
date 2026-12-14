@@ -38,3 +38,15 @@ def test_paths_and_checkpoint(tmp_path: Path) -> None:
         (root / "link").symlink_to(other, target_is_directory=True)
     with pytest.raises(PermissionError):
         ws.read(a, "link/file")
+
+
+def test_replaced_storage_root(tmp_path: Path) -> None:
+    db = Store(tmp_path / "db")
+    scope = db.create(uuid4())
+    root = tmp_path / "data"
+    ws = WorkspaceManager(db, root)
+    root.rename(tmp_path / "old")
+    root.mkdir()
+    with pytest.raises(PermissionError):
+        ws.directory(scope)
+    assert not list(root.iterdir())

@@ -59,8 +59,16 @@ class WorkspaceManager:
         root.mkdir(mode=0o700, exist_ok=True)
         if root.is_symlink() or root.is_junction():
             raise PermissionError("invalid root")
-        self.root = root.resolve(strict=True)
+        self._root = root.resolve(strict=True)
+        self._identity = self._root.stat()
         self.db = db
+
+    @property
+    def root(self) -> Path:
+        if (self._root.is_symlink() or self._root.is_junction()
+                or not os.path.samestat(self._root.stat(), self._identity)):
+            raise PermissionError("workspace root replaced")
+        return self._root
 
     def directory(self, scope: Scope) -> Path:
         name = str(self.db.workspace(scope))
@@ -115,6 +123,8 @@ class WorkspaceManager:
         target = self.root / str(uuid4())
         target.mkdir(mode=0o700)
         for name, checksum in json.loads(row[0]).items():
+            if len(checksum) != 64 or any(c not in "0123456789abcdef" for c in checksum):
+                raise ValueError("invalid checksum")
             data = read_regular(archive, checksum)
             if digest(data) != checksum:
                 raise ValueError("corrupt blob")
