@@ -24,6 +24,30 @@ impl Drop for Bridge {
     }
 }
 
+fn trusted_entry(path: &std::path::Path, directory: bool) -> bool {
+    let Ok(meta) = path.symlink_metadata() else {
+        return false;
+    };
+    if meta.is_symlink() || (directory && !meta.is_dir()) || (!directory && !meta.is_file()) {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes() & 0x400 != 0 {
+            return false;
+        }
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if meta.mode() & 0o002 != 0 || (!directory && meta.nlink() != 1) {
+            return false;
+        }
+    }
+    true
+}
+
 impl Bridge {
     pub fn launch() -> Result<Self, &'static str> {
         let exe = std::env::current_exe().map_err(|_| "unavailable")?;
@@ -33,10 +57,30 @@ impl Bridge {
         } else {
             "vibeflow-api"
         });
-        if base.is_symlink() || path.is_symlink() || !path.is_file() {
+        if !trusted_entry(&base, true) || !trusted_entry(&path, false) {
             return Err("unavailable");
         }
         let mut command = Command::new(path);
+        command.env_clear();
+        for key in [
+            "HOME",
+            "USERPROFILE",
+            "LOCALAPPDATA",
+            "APPDATA",
+            "SYSTEMROOT",
+            "WINDIR",
+            "TEMP",
+            "TMP",
+            "TMPDIR",
+            "LANG",
+            "XDG_DATA_HOME",
+            "XDG_RUNTIME_DIR",
+            "DBUS_SESSION_BUS_ADDRESS",
+        ] {
+            if let Some(value) = std::env::var_os(key) {
+                command.env(key, value);
+            }
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -112,4 +156,11 @@ fn restrict_control_protocol() {
     assert!(allowed("status"));
     assert!(!allowed("status\nstop"));
     assert!(!allowed("execute"));
+}
+
+#[test]
+fn rejects_wrong_entry_type() {
+    let exe = std::env::current_exe().unwrap();
+    assert!(!trusted_entry(&exe, true));
+    assert!(!trusted_entry(exe.parent().unwrap(), false));
 }

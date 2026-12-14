@@ -93,3 +93,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1-03. actionlint PASS sau sửa vị trí các bước. Linux 28 pytest, Ruff và mypy 31 file PASS, gồm xử lý lỗi đọc/xóa. Vault native BLOCKED local vì thiếu môi trường thử tách biệt. CI main lưu vault.txt và oci.txt.
 
 - M1-01/03 Linux PASS 30 pytest, Ruff, mypy 31 file. Bảo vệ active, kiểm tra lại file khi đọc và đối chiếu workspace trước cấp receipt. Chặn dispatch, resume và sao lưu khi audit sai. Chưa có neo audit ngoài DB.
+
+- M1-03 Docker Linux PASS 2 Rust test, PyInstaller, HTTP, stop, managed và IPC. Native CI 74aa10a trước sửa PASS 4 job, cần chạy lại native cho allowlist môi trường và reparse Windows.
