@@ -76,19 +76,11 @@ jobs:
         id: backend
         working-directory: backend
         run: |
-          uv run --offline --locked ruff check vibeflow tests sidecar.py smoke.py managed_smoke.py
-          uv run --offline --locked mypy vibeflow tests sidecar.py smoke.py managed_smoke.py
+          uv run --offline --locked ruff check vibeflow tests sidecar.py smoke.py managed_smoke.py oci_smoke.py vault_smoke.py
+          uv run --offline --locked mypy vibeflow tests sidecar.py smoke.py managed_smoke.py oci_smoke.py vault_smoke.py
           uv run --offline --locked python -m pytest -q --junitxml=../ci-reports/pytest.xml
           uv run --offline --locked pyinstaller --collect-submodules keyring.backends --onedir --name vibeflow-api sidecar.py
           ./dist/vibeflow-api/vibeflow-api --check
-      - name: Docker gateway and enforced limits
-        if: runner.os == 'Linux' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        timeout-minutes: 5
-        working-directory: backend
-        run: |
-          set -eo pipefail
-          docker pull python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
-          uv run --offline --locked python oci_smoke.py | tee ../ci-reports/oci.txt
       - name: Sidecar HTTP and process smoke
         id: sidecar
         timeout-minutes: 5
@@ -136,6 +128,33 @@ jobs:
           else
             python backend/managed_smoke.py --desktop
           fi
+      - name: Native credential store with synthetic data
+        id: vault
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        if: always() && !cancelled() && steps.backend.outcome == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        timeout-minutes: 3
+        working-directory: backend
+        run: |
+          set -eo pipefail
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get install -y --no-install-recommends gnome-keyring
+            dbus-run-session -- bash -ec '
+              head -c 24 /dev/urandom | base64 | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+              uv run --offline --locked python vault_smoke.py
+            ' | tee ../ci-reports/vault.txt
+          else
+            uv run --offline --locked python vault_smoke.py | tee ../ci-reports/vault.txt
+          fi
+      - name: Docker gateway and enforced limits
+        id: oci
+        if: always() && !cancelled() && steps.backend.outcome == 'success' && runner.os == 'Linux' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        timeout-minutes: 5
+        working-directory: backend
+        run: |
+          set -eo pipefail
+          docker pull python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+          uv run --offline --locked python oci_smoke.py | tee ../ci-reports/oci.txt
       - name: Record outcomes
         if: ${{ !cancelled() }}
         shell: bash
@@ -152,6 +171,8 @@ jobs:
           instrumented=${{ steps.instrumented.outcome }}
           webview=${{ steps.webview.outcome }}
           managed=${{ steps.managed.outcome }}
+          vault=${{ steps.vault.outcome }}
+          oci=${{ steps.oci.outcome }}
           END
       - name: Upload reports
         if: ${{ !cancelled() }}
@@ -165,6 +186,7 @@ jobs:
             ci-reports/status.txt
             ci-reports/pytest.xml
             ci-reports/oci.txt
+            ci-reports/vault.txt
             ci-reports/vitest.xml
 
   security:

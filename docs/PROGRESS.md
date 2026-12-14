@@ -89,3 +89,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - Đối chiếu CI 49307909465 với mã mới đến 0b84b10. Gitleaks 34 commit sạch, npm và pip không báo lỗ hổng, CSP và capabilities PASS. Cargo audit PASS trên CI cũ, chưa chạy lại. M1 BLOCKED chờ native mới, vault và tích hợp sandbox. Không push, chưa M2.
 
 - M1-04/05. DockerProvider qua gateway chỉ nhận hai workload cố định. Linux PASS 28 pytest, Ruff, mypy 30 file. Worker thật độc lập bị throttle, chạm trần 8 PID và OOMKilled 137 ở 128 MiB. Scheduler mock PASS. Tích hợp daemon qua gateway NOT_RUN cho đến khi có runner Linux riêng.
+
+- M1-03. actionlint PASS sau sửa vị trí các bước. Linux 28 pytest, Ruff và mypy 31 file PASS, gồm xử lý lỗi đọc/xóa. Vault native BLOCKED local vì thiếu môi trường thử tách biệt. CI main lưu vault.txt và oci.txt.

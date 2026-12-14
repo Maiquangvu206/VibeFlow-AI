@@ -33,6 +33,10 @@ def test_no_plaintext_fallback(tmp_path: Path) -> None:
         with pytest.raises(Unavailable) as err:
             store.save(scope, ref, secret)
         assert secret.get_secret_value() not in str(err.value)
+        for operation in (store.load, store.remove):
+            with pytest.raises(Unavailable) as failure:
+                operation(scope, ref)
+            assert secret.get_secret_value() not in str(failure.value)
     with patch.object(store, "_native") as fake:
         store.save(scope, ref, secret)
         fake.return_value.get_password.return_value = secret.get_secret_value()
