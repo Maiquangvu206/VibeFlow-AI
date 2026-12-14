@@ -21,3 +21,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 ## M0.1 · 14/12/2026
 
 - ADR-009 đã chốt, thay câu hỏi tại M0. git status sạch lúc bắt đầu ở c3aba14. Đã đối chiếu roadmap và lịch sử, chờ smoke.
+
+- Smoke Linux x64 trong Docker --network none với PyInstaller, python smoke.py PASS cho HTTP, dừng và đóng listener. Ruff, mypy 7 file, pytest 4/4 PASS. Feature smoke còn chờ native.
