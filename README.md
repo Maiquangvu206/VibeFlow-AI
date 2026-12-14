@@ -64,3 +64,6 @@ npm exec --offline -- vite apps/web --host 127.0.0.1 --port 5173 --strictPort
 Mở http://127.0.0.1:5173 hoặc bản desktop đã build. Chọn vi/en/ja, đổi Khách hàng và Quản trị, kiểm tra trạng thái trước và sau khi dừng backend rồi bấm kiểm tra lại. Shell chỉ GET http://127.0.0.1:8765/api/v1/health với timeout 3 giây, không gửi cookie. Health chỉ xác nhận API phản hồi, không xác thực danh tính tiến trình. CORS không thay thế xác thực. Không có dữ liệu dự án, quyền admin thật hoặc thực thi lệnh.
 
 CI dùng runner tạm thời, chỉ đọc repo, không cần secret. Bước Linux chuẩn bị thư viện WebKit trên runner. Xem docs/PROGRESS.md để phân biệt kết quả local và trạng thái CI.
+
+## Xác minh M0.1
+Xem [ma trận nghiệm thu, lệnh smoke và cách kích hoạt CI](docs/reports/M0-VALIDATION.md). ADR-009 đã chốt sidecar độc lập kết nối qua health ở M0. Runner kiểm thử quản lý tiến trình, bản desktop chưa tự chạy sidecar. Xác thực và quản lý vòng đời thuộc M1, đóng gói Installer và Portable thuộc M8.
