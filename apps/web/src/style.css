@@ -1,0 +1,12 @@
+body { margin:0; font: 1rem/1.6 system-ui,sans-serif; background:#f5f7fa; color:#192847 }
+main { max-width:56rem; margin:auto; padding:clamp(1rem,5vw,4rem) }
+header,section,nav { display:flex; gap:.75rem; align-items:center; flex-wrap:wrap }
+header,section { justify-content:space-between }
+header strong { font-size:1.35rem; letter-spacing:-.04em }
+nav { margin:2.5rem 0; border-bottom:1px solid #d2dae6; padding-bottom:1rem }
+button,select { font:inherit; padding:.65rem 1rem; border:1px solid #c4cedd; border-radius:.6rem; background:white; color:inherit; cursor:pointer }
+button[aria-pressed=true],button:enabled:hover { background:#2549ab; color:white }
+:focus-visible { outline:3px solid #4262d1; outline-offset:3px }
+section { padding:1.5rem; background:white; border:1px solid #d2dae6; border-radius:1rem; margin-top:2rem }
+[data-state=online] { color:#076346 }
+[data-state=offline] { color:#993708 }
