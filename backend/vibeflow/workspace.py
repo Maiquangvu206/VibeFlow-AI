@@ -70,6 +70,24 @@ class WorkspaceManager:
                 )
             return cid
 
+    def verify_live(self, scope: Scope, expected: dict[str, str]) -> None:
+        source = self.directory(scope)
+
+        def fail(exc: OSError) -> None:
+            raise exc
+
+        seen = set()
+        for folder, dirs, files in source.walk(on_error=fail):
+            for entry in dirs + files:
+                name = (folder / entry).relative_to(source).as_posix()
+                checked(source, name)
+                if entry in files:
+                    if name not in expected or digest(read_regular(source, name)) != expected[name]:
+                        raise PermissionError("workspace changed during backup")
+                    seen.add(name)
+        if seen != expected.keys():
+            raise PermissionError("workspace changed during backup")
+
     def restore_copy(self, scope: Scope, cid: UUID) -> Path:
         with self.db.scoped(scope) as c:
             row = c.exec_driver_sql(

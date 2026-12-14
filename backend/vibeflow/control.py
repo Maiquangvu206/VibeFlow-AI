@@ -18,6 +18,7 @@ from .policy import (
     PolicyVersioning,
 )
 from .recovery import backup
+from .secure_files import create_regular, read_regular
 from .storage import Scope, Store
 from .workspace import WorkspaceManager
 
@@ -69,7 +70,7 @@ class Control:
         if self.pointer.exists():
             if self.pointer.is_symlink():
                 raise PermissionError("redirect")
-            project, owner = self.pointer.read_text("ascii").splitlines()
+            project, owner = read_regular(self.root, "active").decode("ascii").splitlines()
             self.scope = Scope(UUID(project), UUID(owner))
             self.gate = SandboxGateway(self.db, admin=self.scope.owner)
             self.gate.recover(self.scope)
@@ -80,8 +81,7 @@ class Control:
         scope = self.db.create(uuid4())
         PolicyManager(self.db).publish(scope, PolicyValidator())
         self.ws.directory(scope)
-        with self.pointer.open("x", encoding="ascii") as out:
-            out.write(f"{scope.key}\n{scope.owner}")
+        create_regular(self.root, "active", f"{scope.key}\n{scope.owner}".encode("ascii"))
         self.scope = scope
         self.gate = SandboxGateway(self.db, admin=scope.owner)
 

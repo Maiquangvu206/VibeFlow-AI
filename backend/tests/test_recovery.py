@@ -1,4 +1,5 @@
 from pathlib import Path
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -7,6 +8,23 @@ from vibeflow.control import Control
 from vibeflow.recovery import backup, recover
 from vibeflow.storage import Scope, Store
 from vibeflow.workspace import WorkspaceManager, digest
+
+
+def test_reject_changed_files_during_backup(tmp_path: Path) -> None:
+    db = Store(tmp_path / "db")
+    scope = db.create(uuid4())
+    ws = WorkspaceManager(db, tmp_path / "storage")
+    file = ws.directory(scope) / "fixture"
+    file.write_bytes(b"before")
+    snapshot = db.backup
+
+    def change(path: Path) -> None:
+        snapshot(path)
+        file.write_bytes(b"after")
+
+    with patch.object(db, "backup", side_effect=change), pytest.raises(PermissionError):
+        backup(ws, scope, tmp_path / "incomplete")
+    assert not (tmp_path / "incomplete" / "receipt").exists()
 
 
 def test_offline_restore(tmp_path: Path) -> None:

@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from uuid import UUID
 
+from .ledger import Audit
 from .secure_files import checked, components, create_regular, read_regular
 from .storage import Scope, Store
 from .workspace import WorkspaceManager, digest
@@ -10,6 +11,8 @@ from .workspace import WorkspaceManager, digest
 
 def _copy(db: Store, scope: Scope, source: Path, destination: Path,
           live: Path | None = None) -> None:
+    if not Audit(db).verify(scope):
+        raise PermissionError("audit integrity")
     with db.scoped(scope) as c:
         if c.exec_driver_sql("SELECT 1 FROM projects WHERE id<>?", (scope.key,)).first():
             raise PermissionError("single project required")
@@ -50,9 +53,15 @@ def _copy(db: Store, scope: Scope, source: Path, destination: Path,
 def backup(ws: WorkspaceManager, scope: Scope, bundle: Path) -> str:
     with ws.db.lock:
         bundle.mkdir(mode=0o700)
-        ws.checkpoint(scope)
+        cid = ws.checkpoint(scope)
         _copy(ws.db, scope, ws.root, bundle)
         ws.db.backup(bundle / "state.db")
+        with ws.db.scoped(scope) as c:
+            manifest: str = c.exec_driver_sql(
+                "SELECT manifest FROM checkpoints WHERE project_id=? AND id=?",
+                (scope.key, str(cid)),
+            ).scalar_one()
+        ws.verify_live(scope, json.loads(manifest))
         receipt = digest(read_regular(bundle, "state.db"))
         create_regular(bundle, "receipt", receipt.encode("ascii"))
         return receipt

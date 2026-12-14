@@ -121,6 +121,7 @@ def read_regular(root: Path, name: str) -> bytes:
                 raise ValueError("checkpoint limit")
             end = os.fstat(fd)
             if (end.st_nlink != 1 or actual.st_mtime_ns != end.st_mtime_ns
+                    or not os.path.samestat(checked(root, name).lstat(), end)
                     or len(data) != end.st_size):
                 raise PermissionError("file changed")
             return data

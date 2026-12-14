@@ -93,6 +93,22 @@ def test_probe_and_cancellation_failure(tmp_path: Path) -> None:
     assert not fake.active and gate.stopped()
 
 
+def test_audit_corruption_blocks_resume_and_dispatch(tmp_path: Path) -> None:
+    db = Store(tmp_path / "db")
+    scope = db.create(uuid4())
+    gate = SandboxGateway(db, Fake(), admin=scope.owner)
+    cmd = Intent.from_bytes(uuid4(), Action.EXECUTE, uuid4(), b"fixture")
+    PolicyManager(db).publish(scope, PolicyValidator(company={cmd.action: Rule.FLEXIBLE}))
+    gate.pause(scope)
+    assert gate.dispatch(scope, cmd) == "STOPPED"
+    with db.scoped(scope) as c:
+        c.exec_driver_sql("UPDATE audit SET result='changed' WHERE project_id=?", (scope.key,))
+    gate.emergency_stop()
+    with pytest.raises(PermissionError, match="audit integrity"):
+        gate.resume(scope, confirmed=True)
+    assert gate.stopped() and gate.dispatch(scope, cmd) == "BLOCKED"
+
+
 def test_limits_expiry_and_crash(tmp_path: Path) -> None:
     db = Store(tmp_path / "db")
     a = db.create(uuid4())

@@ -120,6 +120,8 @@ class SandboxGateway:
 
     def dispatch(self, scope: Scope, intent: Intent, approval: UUID | None = None) -> str:
         with self.db.lock:
+            if not Audit(self.db).verify(scope):
+                return "BLOCKED"
             with self.db.scoped(scope) as c:
                 version, policy = PolicyVersioning.current(c, scope)
                 decision = PermissionEvaluator.evaluate(policy, intent.action)
@@ -234,6 +236,8 @@ class SandboxGateway:
         with self.db.lock:
             if confirmed is not True or self.running or scope.owner != self._admin:
                 raise PermissionError("confirmation and quiescence required")
+            if not Audit(self.db).verify(scope):
+                raise PermissionError("audit integrity")
             with self.db.scoped(scope) as c:
                 c.exec_driver_sql(
                     "UPDATE approvals SET used=1 WHERE project_id=? AND used=0", (scope.key,)
