@@ -25,3 +25,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - Smoke Linux x64 trong Docker --network none với PyInstaller, python smoke.py PASS cho HTTP, dừng và đóng listener. Ruff, mypy 7 file, pytest 4/4 PASS. Feature smoke còn chờ native.
 
 - npm audit trên gói công khai từ 5 còn 1 moderate i18next. esbuild 0.28.2 trong khoảng Vite hỗ trợ. npm run lint, typecheck, npm test và build PASS. pip-audit báo PYSEC-2026-1845. Chưa nâng major.
+
+- actionlint 1.7.12 PASS. python scripts/test_desktop_policy.py -v PASS 2/2. Gitleaks 8.28.0 PASS qua 4b26e45. Chờ GitHub Actions cho M0.1 và cargo audit.
