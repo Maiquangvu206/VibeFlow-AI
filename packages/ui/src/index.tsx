@@ -1,5 +1,6 @@
 import { createInstance } from "i18next";
 import { useEffect, useState } from "react";
+import { type Control, SecurityCenter } from "./security";
 
 const resources = {
   vi: { translation: { client:"Khách hàng", admin:"Quản trị", language:"Ngôn ngữ", checking:"Đang kiểm tra", online:"Sẵn sàng", offline:"Không kết nối được", retry:"Kiểm tra lại", service:"Dịch vụ cục bộ", projects:"Chưa có dự án", mode:"AI và thực thi lệnh đang tắt" } },
@@ -9,7 +10,7 @@ const resources = {
 const i18n = createInstance();
 void i18n.init({ resources, fallbackLng:"vi", initAsync:false });
 
-export function Shell({probe}: {probe: (signal: AbortSignal) => Promise<boolean>}) {
+export function Shell({probe, control}: {probe: (signal: AbortSignal) => Promise<boolean>; control?: Control}) {
   const [lang,setLang] = useState(() => navigator.languages.map(code=>code.split("-")[0]).find(code=>Object.hasOwn(resources,code)) || "vi");
   const [page,setPage] = useState("client");
   const [state,setState] = useState("checking");
@@ -44,5 +45,6 @@ export function Shell({probe}: {probe: (signal: AbortSignal) => Promise<boolean>
       <div><strong>{t("service")}</strong><div aria-live="polite" data-state={state}>{t(state)}</div></div>
       <button type="button" disabled={state==="checking"} onClick={()=>{ setState("checking"); }}>{t("retry")}</button>
     </section>
+    {page==="admin" && <SecurityCenter lang={lang} control={control} />}
   </main>;
 }

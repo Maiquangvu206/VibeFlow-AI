@@ -10,3 +10,19 @@ button[aria-pressed=true],button:enabled:hover { background:#2549ab; color:white
 section { padding:1.5rem; background:white; border:1px solid #d2dae6; border-radius:1rem; margin-top:2rem }
 [data-state=online] { color:#076346 }
 [data-state=offline] { color:#993708 }
+.security { margin-top:2rem; overflow-wrap:anywhere }
+.security [data-op=stop] { background:#a32130; border-color:#a32130; color:white }
+.security dl div { display:flex; justify-content:space-between; gap:.75rem; padding:.65rem 0; border-bottom:1px solid #e0e5ef }
+.security .panels { display:grid; grid-template-columns:minmax(12rem, 32%) 1fr; margin-top:1rem; background:white; border:1px solid #d2dae6; border-radius:1rem }
+.security .panels > div { padding:1.25rem; min-width:0 }
+.security h3 { margin:0 }
+.security aside { display:flex; flex-direction:column; gap:.3rem; padding:.75rem; border-right:1px solid #d2dae6 }
+.security aside button { text-align:left; border-color:transparent }
+
+.security dd { margin:0; font-weight:600 }
+.security button:disabled { cursor:wait; opacity:.7 }
+@media (max-width:42rem) {
+  .security .panels { grid-template-columns:minmax(0,1fr) }
+  .security aside { flex-direction:row; overflow-x:auto; border-right:none; border-bottom:1px solid #d2dae6 }
+  .security aside button { white-space:nowrap }
+}
