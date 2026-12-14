@@ -1,12 +1,19 @@
 # Nhật ký triển khai
-M0 đang triển khai từ 14/12/2026. Xem git log --oneline để đối chiếu từng nhóm file.
+14/12/2026 · M0 chờ xác minh native và nghiệm thu. Chưa chuyển sang M1. Xem git log --oneline để đối chiếu từng nhóm file.
 
 | Task | Status | Evidence | Blocker |
 |---|---|---|---|
 | M0-01 | đã khóa | ADR-009, npm install --ignore-scripts, uv lock, cargo generate-lockfile đạt trong Linux | Xác minh native qua CI |
-| M0-02 | đạt Linux | backend/vibeflow/api.py, sidecar.py, tests. Ruff, mypy, pytest 2/2, --check đạt | 2 cảnh báo deprecation Starlette/httpx và OpenTelemetry. Chờ đóng gói |
+| M0-02 | đạt Linux | backend/vibeflow/api.py, sidecar.py, tests. Ruff, mypy, pytest 2/2, --check đạt | 2 cảnh báo deprecation Starlette/httpx và OpenTelemetry. Xem M0-05 về đóng gói |
 | M0-03 | web đạt | apps/web, packages, apps/desktop. npm run lint, typecheck, npm test 2/2 và npm run build đạt sau sửa effect | Chờ Tauri native và kiểm tra kết nối thực |
 | M0-04 | đạt Linux | backend/vibeflow/adapters.py và tests/test_adapters.py. Ruff, mypy 6 file, pytest 4/4 | Chỉ mô phỏng FR-08/10, mặc định deny |
-| M0-05 | todo | — | — |
+| M0-05 | chờ CI | README, .github/workflows/m0.yml. actionlint 1.7.12 đạt. PyInstaller onedir và binary --check trả ok trên Linux sau khi bổ sung objdump và objcopy vào image Python | Chưa xác minh native ba OS, xem dưới |
 
 Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA nếu có, hạn chế và bước tiếp theo.
+
+## Bằng chứng và giới hạn
+- M0-01 2e54790, M0-02 56dbad0, M0-03 e175af7, M0-04 168b132. Tra SHA M0-05 bằng git log -1 -- .github/workflows/m0.yml.
+- FR-18 mới có shell và workflow. Linux x64 trong Docker trên Windows, Node 20.20.2, Python 3.13.18, Rust 1.92.0. Test không mạng, non-root, không mở cổng. Health qua ASGI, UI qua jsdom và fetch giả. Chưa đo kết nối WebView thật.
+- cargo metadata --no-deps --offline --locked đạt. Image rust slim thiếu pkg-config, chưa xác minh WebKitGTK và chưa build Tauri. CI chọn Node 24, chưa chạy GitHub Actions. Không có runner macOS hoặc Windows cách ly trong phiên.
+- git diff --check đạt. git grep không thấy mẫu private key, token GitHub, sk- hoặc URL chứa mật khẩu đã kiểm tra. Chưa quét chuyên dụng hay đánh giá CVE.
+- Trước nghiệm thu cần kết quả build desktop, sidecar và smoke trên cả ba OS, kiểm tra trạng thái khi dừng dịch vụ, chốt câu hỏi ADR-009. Sau nghiệm thu mới đề xuất M1-01 (SQLite, scope dự án, backup).
