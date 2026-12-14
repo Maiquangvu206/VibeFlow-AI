@@ -43,3 +43,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 ## M0 · Sửa lỗi CI Windows sau eb8df66 · 14/12/2026
 
 - Job 151677696244 bước 13 FAIL do TimeoutError khi kiểm tra cổng trước Popen. Tách kiểm tra cổng và HTTP. Docker Linux PASS Ruff, mypy 8 file, pytest 8/8, policy 2/2, PyInstaller và smoke hai lần. mypy --platform win32 PASS. Chưa chạy native Windows mới.
+
+- Đối chiếu release và action.yml, ghim checkout v7.0.1, setup-node v7.2.0, setup-python v7.1.0. upload-artifact v7.0.2 đã chạy Node 24. actionlint PASS. Xem docs/reports/M0-VALIDATION.md. Chờ chạy lại đủ 4 job sau push thủ công, chưa sang M1.

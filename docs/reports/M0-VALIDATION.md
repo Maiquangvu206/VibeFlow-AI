@@ -1,5 +1,27 @@
 # Nghiệm thu M0 · 14/12/2026
 
+## M0 · Khắc phục CI Windows sau eb8df66
+
+[Lượt 49296641691](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49296641691) trên main, đối chiếu trực tiếp từng bước trước khi sửa.
+
+| Job tại eb8df66 | Backend và binary --check | Smoke HTTP | Rust, Tauri và WebView online/offline |
+|---|---|---|---|
+| [Windows](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49296641691/job/151677696244) | PASS | FAIL | NOT_RUN |
+| [Ubuntu 24.04](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49296641691/job/151677696679) | PASS | PASS | PASS |
+| [macOS](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49296641691/job/151677696697) | PASS | PASS | PASS |
+
+[Security](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49296641691/job/151677696639) PASS cho Gitleaks, npm audit, pip-audit và Cargo audit.
+
+**Nguyên nhân** — Bước 13 `Sidecar HTTP and process smoke` chạy `python backend/smoke.py` bằng Git Bash và Python 3.13.17. Tại dòng 39 bản cũ, trước Popen, reachable() gọi HTTPConnection.request ở dòng 20. TCP connect tới 127.0.0.1:8765 hết hạn 2 giây, socket.py:853 ném TimeoutError và script thoát 1 vì chỉ bắt ConnectionRefusedError. Log không chứng minh nguyên nhân hệ điều hành chậm trả lời hoặc cổng thực sự bận.
+
+PowerShell kiểm tra MSVC và WebView2, toolchain, cài dependency, PyInstaller và --check đều PASS. Bash chạy đúng script. Không thấy lỗi đường dẫn, executable, encoding hoặc CRLF. Chưa đến bước quản lý tiến trình, Rust build hay WebView. Giữ nguyên shell, đường dẫn, thời hạn, phiên bản công cụ dự án và quyền bảo mật.
+
+**Bản sửa** — Trước khi khởi động và sau khi dừng, từ chối cổng có listener. Nếu TCP timeout thì phải bind được đúng địa chỉ, dùng SO_EXCLUSIVEADDRUSE trên Windows rồi đóng socket, không listen. Khi đợi khởi động chỉ thử lại lỗi kết nối bị từ chối hoặc timeout lúc connect trong vòng chờ 30 giây. HTTP timeout sau kết nối, phản hồi sai, lỗi bind và quá hạn vẫn làm test thất bại.
+
+**Kiểm tra lại** — Docker Linux cách ly, chạy từ backend sau khi chuẩn bị dependency theo README. Ruff, mypy strict và pytest 8/8 PASS, gồm bốn test mới mô phỏng lỗi socket, cổng bận, HTTP timeout và dọn tiến trình khi quá hạn. `mypy --platform win32 smoke.py tests/test_smoke.py` PASS là kiểm tra kiểu. PyInstaller onedir và hai lần `python smoke.py` liên tiếp PASS. Kiểm tra policy desktop 2/2 PASS. Windows thật và các job GitHub sau sửa NOT_RUN. M0 BLOCKED chờ CI đúng SHA.
+
+**Runtime Actions** — Cảnh báo Node 20 độc lập với lỗi socket. Đã kiểm tra tag chính thức, đối chiếu SHA bằng git ls-remote và xác minh runs.using trong action.yml ở từng SHA là node24. Ghim SHA đầy đủ cho [checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1), [setup-node v7.2.0](https://github.com/actions/setup-node/releases/tag/v7.2.0) và [setup-python v7.1.0](https://github.com/actions/setup-python/releases/tag/v7.1.0). Giữ [upload-artifact v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2), không bật cache tự động. actionlint 1.7.12 PASS. Sau push thủ công kiểm tra đủ bốn job, đặc biệt bước 13 và WebView Windows, cùng cảnh báo runtime trong log. Các mục dưới đây lưu kết quả lịch sử.
+
 ## M0.2 · Kiểm tra trước push
 
 **Sẵn sàng push để chạy CI. Nghiệm thu M0 vẫn BLOCKED.** Kiểm tra tại d7ba31d, trên nền 51c519e. Mục M0.1 bên dưới là hồ sơ lịch sử. Không lấy kết quả revision cũ thay cho build hoặc runtime của mã mới.
