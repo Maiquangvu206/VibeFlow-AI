@@ -55,3 +55,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1-01 Store và migration 001. pytest 10/10, Ruff và mypy 11 file PASS Linux. SQLite backup API, restore sang file mới. Chờ thử native và workspace.
 
 - M1-01 workspace. Linux pytest 11/11, Ruff, mypy 13 file PASS. Kiểm tra symlink, hardlink, traversal và blob bị đổi. Junction Windows NOT_RUN. Chỉ dùng cây riêng tin cậy, chưa cho worker ghi đồng thời.
+
+- M1-02/03 pytest 13/13, Ruff, mypy 16 file PASS Linux. Không chia sẻ approval, chống replay, kiểm tra băm audit. Chưa có neo tin cậy ngoài DB, quyền owner từ kênh quản trị nội bộ.
