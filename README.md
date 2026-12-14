@@ -1,10 +1,10 @@
-# VibeFlow AI — Bộ đặc tả khởi động
-Baseline sản phẩm 1.0 | Trạng thái: M0 chờ xác minh native | Apache-2.0 cho mã nguồn.
+# VibeFlow AI
+Baseline sản phẩm 1.0 | Trạng thái: M0 chờ xác minh native | [Apache-2.0](LICENSE) cho mã nguồn.
 
 Công ty phần mềm AI cá nhân, local-first, đa nền tảng. Người dùng là khách hàng; Local PM tiếp nhận yêu cầu, đánh giá và điều phối AI Member qua API miễn phí.
 
 ## Bắt đầu với Codex
-1. Sao chép toàn bộ thư mục này vào repository mới hoặc repository đã kiểm tra sạch. Không ghi đè tài liệu hiện hữu nếu chưa đối chiếu.
+1. Kiểm tra git status và đọc docs/PROGRESS.md trước khi sửa checkout hiện có.
 2. Đọc AGENTS.md, docs/00-baseline.md và toàn bộ tài liệu theo thứ tự.
 3. Dùng CODEX_START.md làm prompt khởi động. Chỉ triển khai milestone M0 trước, sau đó M1 theo điều kiện nghiệm thu.
 4. Không cần cài Ollama, Docker hay cấp API key để chạy kiểm thử nền tảng bằng adapter giả lập.
@@ -43,8 +43,8 @@ npm run typecheck
 npm test
 npm run build
 cd backend
-uv run --offline --locked ruff check vibeflow tests sidecar.py
-uv run --offline --locked mypy vibeflow tests sidecar.py
+uv run --offline --locked ruff check vibeflow tests sidecar.py smoke.py
+uv run --offline --locked mypy vibeflow tests sidecar.py smoke.py
 uv run --offline --locked python -m pytest -q
 uv run --offline --locked python sidecar.py --check
 uv run --offline --locked pyinstaller --onedir --name vibeflow-api sidecar.py
@@ -65,5 +65,5 @@ Mở http://127.0.0.1:5173 hoặc bản desktop đã build. Chọn vi/en/ja, đ�
 
 CI dùng runner tạm thời, chỉ đọc repo, không cần secret. Bước Linux chuẩn bị thư viện WebKit trên runner. Xem docs/PROGRESS.md để phân biệt kết quả local và trạng thái CI.
 
-## Xác minh M0.1
+## Xác minh M0.2
 Xem [ma trận nghiệm thu, lệnh smoke và cách kích hoạt CI](docs/reports/M0-VALIDATION.md). ADR-009 đã chốt sidecar độc lập kết nối qua health ở M0. Runner kiểm thử quản lý tiến trình, bản desktop chưa tự chạy sidecar. Xác thực và quản lý vòng đời thuộc M1, đóng gói Installer và Portable thuộc M8.

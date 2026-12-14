@@ -33,3 +33,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 ## M0.2 · 14/12/2026
 
 - i18next 26.7.2 và pytest 9.0.3. npm audit gói công khai và pip-audit uv.lock PASS. Linux cách ly PASS lint, typecheck, pytest 4/4, Vitest 2/2, policy 2/2, Vite, PyInstaller và smoke HTTP. Còn 2 cảnh báo deprecation.
+
+- LICENSE lấy từ Apache, README đã đối chiếu. git check-ignore kiểm tra 10 đường dẫn, .env.example vẫn được phép. Gitleaks 11 commit đầu PASS. Kiểm tra tên file và nội dung các revision không phát hiện dữ liệu nhạy cảm theo mẫu. Metadata Git chứa email tác giả.

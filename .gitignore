@@ -22,3 +22,17 @@ backend/.tools/
 .ruff_cache/
 apps/desktop/src-tauri/gen/
 *.spec
+# Local secrets and test output
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.db-journal
+*.duckdb
+.envrc
+.npmrc
+.netrc
+/ci-reports/
+/backend/build/
+.coverage
