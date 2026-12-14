@@ -17,3 +17,7 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - cargo metadata --no-deps --offline --locked đạt. Image rust slim thiếu pkg-config, chưa xác minh WebKitGTK và chưa build Tauri. CI chọn Node 24, chưa chạy GitHub Actions. Không có runner macOS hoặc Windows cách ly trong phiên.
 - git diff --check đạt. git grep không thấy mẫu private key, token GitHub, sk- hoặc URL chứa mật khẩu đã kiểm tra. Chưa quét chuyên dụng hay đánh giá CVE.
 - Trước nghiệm thu cần kết quả build desktop, sidecar và smoke trên cả ba OS, kiểm tra trạng thái khi dừng dịch vụ, chốt câu hỏi ADR-009. Sau nghiệm thu mới đề xuất M1-01 (SQLite, scope dự án, backup).
+
+## M0.1 · 14/12/2026
+
+- ADR-009 đã chốt, thay câu hỏi tại M0. git status sạch lúc bắt đầu ở c3aba14. Đã đối chiếu roadmap và lịch sử, chờ smoke.

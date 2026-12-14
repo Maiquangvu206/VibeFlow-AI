@@ -27,3 +27,6 @@ Mỗi milestone có gate; không triển khai tất cả trong một lượt. M0
 
 ## Test strategy
 Unit: policy, state machine, router, quota, path validation. Integration: SQLite/migrations, API auth, fake providers, sandbox opt-in. E2E: create → chat → approval → task → handover; change request; two projects; remote reconnect. Security: docs/06 matrix. CI không dùng API key thật; không chạy workload không tin cậy trên runner có secret. Benchmark ghi OS/CPU/RAM/GPU/model, latency, peak RAM, slots, quota. Không công bố hỗ trợ OS chỉ vì build thành công; cần smoke test cài/chạy/gỡ.
+
+## Xác minh M0.1 theo ADR-009
+Trên từng OS ghi riêng compilation, build, kiểm tra executable độc lập, khởi động và dừng sidecar, health, WebView online và offline. Chỉ tính kết quả đã chạy cho đúng revision. Xem [báo cáo](reports/M0-VALIDATION.md). Xác thực và vòng đời ứng dụng thuộc M1, Installer và Portable thuộc M8.
