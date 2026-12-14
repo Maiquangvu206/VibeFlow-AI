@@ -29,3 +29,7 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - actionlint 1.7.12 PASS. python scripts/test_desktop_policy.py -v PASS 2/2. Gitleaks 8.28.0 PASS qua 4b26e45. Chờ GitHub Actions cho M0.1 và cargo audit.
 
 - Báo cáo docs/reports/M0-VALIDATION.md. Run 49292593753 của c3aba14 build release và sidecar --check PASS cả ba OS. Gitleaks 10 commit PASS qua 81f4311. M0.1 BLOCKED do thiếu runtime WebView, CI revision mới và audit chưa sạch. Không sang M1.
+
+## M0.2 · 14/12/2026
+
+- i18next 26.7.2 và pytest 9.0.3. npm audit gói công khai và pip-audit uv.lock PASS. Linux cách ly PASS lint, typecheck, pytest 4/4, Vitest 2/2, policy 2/2, Vite, PyInstaller và smoke HTTP. Còn 2 cảnh báo deprecation.
