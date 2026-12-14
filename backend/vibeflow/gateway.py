@@ -80,7 +80,7 @@ class SandboxProvider(Protocol):
     def cancel_tree(self, lease: UUID) -> None: ...
 
 
-class OCIProvider:
+class BlockedProvider:
     def capability(self) -> Literal["blocked", "simulation"]:
         return "blocked"
 
@@ -91,7 +91,7 @@ class OCIProvider:
         raise PermissionError("no managed process")
 
 
-class VMProvider(OCIProvider):
+class VMProvider(BlockedProvider):
     """Unverified until there is an independently tested VM implementation."""
 
 
@@ -100,7 +100,7 @@ class SandboxGateway:
                  admin: UUID | None = None):
         self.db = db
         self._admin = admin
-        self.provider = provider or OCIProvider()
+        self.provider = provider or BlockedProvider()
         self.resources = ResourceManager(db)
         self.running: dict[UUID, Scope] = {}
 
@@ -126,10 +126,10 @@ class SandboxGateway:
                 version, policy = PolicyVersioning.current(c, scope)
                 decision = PermissionEvaluator.evaluate(policy, intent.action)
                 limits = self.resources.limits(c, scope)
-                count: int = c.exec_driver_sql(
-                    "SELECT count(*) FROM leases WHERE project_id=? AND state IN ('running','oci')",
+                active: Sequence[str] = c.exec_driver_sql(
+                    "SELECT id FROM leases WHERE project_id=? AND state IN ('running','oci')",
                     (scope.key,),
-                ).scalar_one()
+                ).scalars().all()
                 paused: int = c.exec_driver_sql(
                     "SELECT paused OR stopped FROM projects CROSS JOIN control WHERE projects.id=?",
                     (scope.key,),
@@ -138,11 +138,13 @@ class SandboxGateway:
                 reason = None
                 if paused:
                     reason = "STOPPED"
+                elif any(self.running.get(UUID(key)) != scope for key in active):
+                    reason = "BLOCKED"
                 elif decision == Decision.DENY:
                     reason = "POLICY"
                 elif (mode := self._mode()) == "blocked":
                     reason = "BLOCKED"
-                elif not self.resources.admits(limits, count):
+                elif not self.resources.admits(limits, len(active)):
                     reason = "LIMIT"
                 elif decision == Decision.REQUIRE_APPROVAL:
                     if approval and Approvals.consume(c, scope, intent, version, approval):
@@ -239,6 +241,11 @@ class SandboxGateway:
             if not Audit(self.db).verify(scope):
                 raise PermissionError("audit integrity")
             with self.db.scoped(scope) as c:
+                if c.exec_driver_sql(
+                    "SELECT 1 FROM leases WHERE project_id=? AND state IN ('running','oci')",
+                    (scope.key,),
+                ).first():
+                    raise PermissionError("recovery required")
                 c.exec_driver_sql(
                     "UPDATE approvals SET used=1 WHERE project_id=? AND used=0", (scope.key,)
                 )

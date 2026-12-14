@@ -31,6 +31,10 @@ def test_scheduler_and_recovery_guard(tmp_path: Path) -> None:
         assert "--network=none" in args and "--read-only" in args
         assert "--cap-drop=ALL" in args and "--privileged" not in args
         assert "-v" not in args and "--mount" not in args
+        restarted = SandboxGateway(db, provider, admin=scope.owner)
+        assert restarted.dispatch(scope, intent) == "BLOCKED"
+        with pytest.raises(PermissionError, match="recovery required"):
+            restarted.resume(scope, confirmed=True)
         with pytest.raises(RuntimeError, match="supervisor required"):
             SandboxGateway(db).recover(scope)
         for _ in range(50):

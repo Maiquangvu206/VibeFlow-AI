@@ -16,6 +16,7 @@ WORKER = """
 import os, signal, subprocess, sys, time
 from pathlib import Path
 mode, seconds, memory, pids, cpu = sys.argv[1:]
+signal.signal(signal.SIGALRM, lambda *_: os._exit(124))
 signal.alarm(int(seconds))
 cg = Path('/sys/fs/cgroup')
 assert os.getuid() == 1000 and os.statvfs('/').f_flag & os.ST_RDONLY
