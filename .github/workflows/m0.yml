@@ -1,11 +1,11 @@
-name: M0
+name: M1 Secure Foundation
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
 concurrency:
-  group: m0-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: m1-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -119,6 +119,15 @@ jobs:
           else
             python backend/smoke.py --desktop
           fi
+      - name: Managed Security Center and sidecar shutdown
+        id: managed
+        timeout-minutes: 3
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            dbus-run-session -- xvfb-run -a python backend/managed_smoke.py --desktop
+          else
+            python backend/managed_smoke.py --desktop
+          fi
       - name: Record outcomes
         if: ${{ !cancelled() }}
         shell: bash
@@ -134,13 +143,14 @@ jobs:
           sidecar=${{ steps.sidecar.outcome }}
           instrumented=${{ steps.instrumented.outcome }}
           webview=${{ steps.webview.outcome }}
+          managed=${{ steps.managed.outcome }}
           END
       - name: Upload reports
         if: ${{ !cancelled() }}
         timeout-minutes: 3
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: m0-${{ matrix.os }}-${{ github.run_attempt }}
+          name: m1-${{ matrix.os }}-${{ github.run_attempt }}
           retention-days: 7
           if-no-files-found: error
           path: |
@@ -206,7 +216,7 @@ jobs:
         timeout-minutes: 3
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: m0-security-${{ github.run_attempt }}
+          name: m1-security-${{ github.run_attempt }}
           retention-days: 7
           if-no-files-found: error
           path: |

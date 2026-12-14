@@ -42,12 +42,17 @@ fn main() {
     #[cfg(feature = "smoke")]
     let builder = builder.plugin(
         tauri::plugin::Builder::<tauri::Wry>::new("smoke")
-            .js_init_script(include_str!("smoke.js"))
+            .js_init_script(if managed {
+                include_str!("managed.js")
+            } else {
+                include_str!("smoke.js")
+            })
             .on_navigation(|webview, url| {
                 use tauri::Manager;
                 let code = match url.path() {
                     "/__smoke/online" => 41,
                     "/__smoke/offline" => 42,
+                    "/__smoke/managed" => 43,
                     _ => return true,
                 };
                 webview.app_handle().exit(code);

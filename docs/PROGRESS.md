@@ -65,3 +65,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1-03/05 Linux pytest 19/19, Ruff, mypy 23 file, rustfmt, Rust bridge 1 test, policy 2/2 và actionlint PASS. PyInstaller với keyring, smoke.py và managed_smoke.py PASS gồm lỗi trùng cổng và revoke. Chưa build Tauri M1. Chỉ chạy quản trị khi bật --managed.
 
 - Security Center 10 mục, IPC trạng thái thực, snapshot thủ công, dừng, pause, sao lưu và khôi phục bản sao. npm run lint, typecheck, Vitest 3/3, Vite build PASS. IPC giả trong jsdom, chưa xác minh giao diện native M1.
+
+- Bổ sung job step managed cho Windows, Ubuntu, macOS trong workflow M1. PASS actionlint, rustfmt, policy 2/2, Ruff và mypy --platform win32 23 file. Native mới NOT_RUN.

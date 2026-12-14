@@ -1,10 +1,38 @@
 """Packaged control-plane test using a disposable profile."""
 import json
 import os
+from pathlib import Path
+import shutil
 import subprocess
+import sys
 import tempfile
+import time
 
-from smoke import API, reachable, require_free_port
+from smoke import API, GUI, reachable, require_free_port
+
+
+def desktop() -> None:
+    require_free_port()
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        exe = root / GUI.name
+        shutil.copy2(GUI, exe)
+        shutil.copytree(API.parent, root / "vibeflow-api")
+        env = {**os.environ, "HOME": directory, "LOCALAPPDATA": directory,
+               "XDG_DATA_HOME": directory, "USERPROFILE": directory}
+        result = subprocess.run([exe, "--managed"], timeout=75, env=env)
+        if result.returncode != 43:
+            raise RuntimeError("desktop IPC failed")
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                require_free_port()
+                break
+            except (RuntimeError, OSError):
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.2)
+        print("Managed WebView and shutdown PASS")
 
 
 def check() -> None:
@@ -52,4 +80,7 @@ def check() -> None:
 
 
 if __name__ == "__main__":
-    check()
+    if sys.argv[1:] == ["--desktop"]:
+        desktop()
+    else:
+        check()
