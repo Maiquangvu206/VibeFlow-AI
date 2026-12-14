@@ -41,3 +41,7 @@ FK composite (project_id,id) cho quan hệ thuộc dự án; unique revision the
 | WS | /ws | realtime có auth và reconnect |
 
 Response lỗi: code, message, request_id, details đã lọc. 401 chưa auth, 403 thiếu quyền, 404 không tồn tại/ngoài scope, 409 revision conflict, 422 validation, 429 rate limit. Mutation có idempotency key khi phù hợp; optimistic concurrency bằng revision. Event gồm seq, type, project_id, timestamp, payload; client deduplicate và replay sau reconnect. Không truyền token trong URL. OpenAPI sinh từ FastAPI, TS client sinh từ contract. Đây là thiết kế logic, chưa phải migration hoặc API đã chạy.
+
+## Phần đã triển khai M1
+Schema 001 gồm control, projects, workspaces, profiles, memory, policies, approvals, audit, checkpoints và leases. ID chính dùng UUID, seq audit là thứ tự phân trang. created theo UTC, expires theo Unix time. Các quan hệ approval, lease và policy dùng khóa ghép theo project. Bảng audit kiêm lịch sử sự kiện M1, chưa có outbox phát sự kiện ra client.
+HTTP chỉ public health trên loopback. Các operation quản trị nội bộ gồm status, initialize, backup, checkpoint, restore, pause, stop, resume và revoke. Restore tạo bản sao checkpoint mới nhất. Lệnh snapshot(source,target) trong storage chỉ dùng nội bộ để sao lưu hoặc phục hồi DB sang đích chưa tồn tại. Không chạy lệnh từ payload.

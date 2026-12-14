@@ -71,3 +71,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1-01 kiểm tra định danh gốc, hardlink DB, schema và cờ stop trước restore. Linux pytest 21/21, Ruff và mypy 23 file PASS. Kiểm tra không loại trừ mọi race trên cây do tiến trình cùng quyền sửa đồng thời.
 
 - M1-05 resume qua kênh owner, giao diện hỏi xác nhận, không chạy lại lease cũ. Linux pytest 21/21, Ruff, mypy, rustfmt, test Rust 1/1, lint, tsc, Vitest 3/3 và Vite PASS.
+
+- M1 BLOCKED. Xem docs/reports/M1-VALIDATION.md cho SHA theo nhóm. Linux IPC Rust và binary thật PASS, Gitleaks qua f12d1ce, npm audit, pip-audit PASS. Chờ runner native và OS vault. OCI/VM chỉ deny. Không push hoặc sang M2.

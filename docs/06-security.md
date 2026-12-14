@@ -20,3 +20,20 @@ Tự động: đọc workspace, đề xuất patch, test sandbox, commit đượ
 Persist stop flag trước, ngừng dispatch, revoke lease, hủy request có thể hủy, terminate sandbox/process tree, đối soát trạng thái. Không hứa rollback side effect đã xảy ra. Resume cần người dùng xác nhận. Không tự bật lại sau restart.
 ## Privacy
 Cloud API có thể nhận code/tài liệu đã lọc; hiển thị provider và phạm vi dữ liệu, consent trước gửi. Telemetry off. Không upload crash log tự động. Quét Gitleaks/OSV/Trivy/Semgrep theo môi trường; scanner không thay thế isolation. Plugin mặc định tắt, không chạy code tùy ý trong core; MVP chỉ adapter tin cậy được cài có chủ đích.
+
+## Threat model M1 · 14/12/2026
+
+Chỉ tin cậy tài khoản hệ điều hành đang sử dụng, thư mục cài đặt và thư mục dữ liệu riêng, backend điều khiển và mã UI đóng gói đã kiểm tra. Không coi tên file, output công cụ, project hoặc nội dung sinh bởi AI là có quyền. Không chạy worker thật. Mọi thử nghiệm dùng VM/container cô lập và dữ liệu thử.
+
+| Nguy cơ | Kiểm soát đã triển khai | Giới hạn cần xác minh |
+|---|---|---|
+| Giả mạo backend, chiếm port | bind 127.0.0.1 trước handshake, Windows exclusive, pipe ẩn danh. Token 32 byte ngẫu nhiên, backend giữ SHA-256, so sánh constant-time, TTL tuyệt đối 900s và revoke | Không chạy sidecar --managed ngoài native parent. Health không xác thực. Token thô cần tồn tại trong RAM của Rust, không bảo vệ trước debug cùng quyền. |
+| UI bị chiếm quyền | command cố định kiểm tra label và URL local, CSP cấm frame, không shell plugin. Không chuyển token cho JS. | UI đóng gói là thành phần tin cậy. Phiên chỉ xác thực kênh cha–con, không xác minh lại danh tính người dùng OS. Confirmation trong UI không chống được UI đã bị thay thế. |
+| Thay thế binary | Đường dẫn cố định cạnh desktop, không tìm PATH, từ chối symlink trực tiếp, chạy opt-in | Chưa có chữ ký hoặc xác minh toàn bộ thư mục onedir, không chạy từ nơi nhiều người ghi. |
+| Sai scope hoặc đổi file | Kiểm tra owner/project trước truy vấn, ID workspace sinh ngẫu nhiên. Kiểm tra lstat từng thành phần, reparse, canonical path, hardlink và danh tính file mở | Chưa bảo đảm chống mọi thay đổi đồng thời, mount cùng thiết bị hoặc reparse của tác nhân cùng quyền. Không cấp cây này cho worker thật. |
+| Lộ dữ liệu qua backup | Kho xác thực dùng WinVaultKeyring, macOS Keyring, Linux SecretService. Không cho phép plaintext fallback. File .env bị chặn khi checkpoint. | DB và blob không mã hóa tại tầng ứng dụng. Không đưa secret vào bộ nhớ hay workspace. Không có DLP cho mọi tên file. Chưa xác minh keyring native hoặc khôi phục đồng bộ DB và blob sau mất máy. |
+| Lạm quyền | Company phải khai báo hành động, system cấm secret của worker, giới hạn agent/task, kiểm tra policy hiện tại và approval theo hash, TTL tối đa 900s, single-use | Owner service là bên duy nhất được phép gọi API nội bộ. Không xuất các hàm Python hoặc connection trực tiếp cho plugin. Chưa có workflow phê duyệt từ UI. |
+| Sửa dấu vết | Audit chỉ ghi trường định danh, kết quả và mã lỗi. UUID sự kiện dùng đối chiếu, SHA-256 theo project. Kiểm tra sửa bản ghi và lọc bằng scope. | Không có neo bên ngoài nên mất đuôi chuỗi hoặc tính lại toàn bộ có thể không phát hiện. Không chống quản trị viên máy. Các thao tác file và audit chưa atomic cùng nhau. |
+| Lạm dụng tài nguyên hoặc crash | OCI và VM trả blocked, không có host executor. Kiểm tra mẫu psutil, slot và ngân sách. Dừng ghi trước hủy, lease bỏ dở chuyển interrupted, không replay. | Chưa có runtime thật cưỡng chế giới hạn cgroup/VM, chưa có giám sát task liên tục. Expire khi được gọi. Hủy cây tác vụ chỉ kiểm tra qua fake. Resume do owner xác nhận. |
+
+Không mở LAN, không thiết lập remote và không gọi AI. CORS chỉ cho health GET từ origin dev và Tauri đã định. Không cung cấp session cho HTTP. Bản sao dữ liệu phải ở vùng riêng, kiểm tra schema và integrity trước phục hồi, không ghi đè file hiện có.
