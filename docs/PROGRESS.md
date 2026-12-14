@@ -83,3 +83,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1 kiểm tra UUID, SHA-256, từ chối tự duyệt và policy cũ, chỉ chủ cài đặt mở lại sau Stop, hủy quyền cũ của dự án. Docker Linux PASS 25 pytest, Ruff, mypy 25 file. Chưa xác thực lại qua OS.
 
 - M1-04/05. Probe lỗi trả BLOCKED, không đưa chẩn đoán vào audit. Fake xác minh Stop giữ khóa khi hủy lỗi và thử lại được. Linux PASS 27 pytest, Ruff và mypy trên cây làm việc gồm recovery. Chưa tích hợp hủy workload thật.
+
+- M1-01 Linux PASS 27 pytest, Ruff, mypy 27 file, IPC Rust, sidecar, health, stop. UI vi/en/ja cập nhật phạm vi backup. Lỗi Biome khác OS được xử lý bằng npm ci trong tmpfs Linux, PASS lint, typecheck, 3 Vitest và build. Chưa thử máy khác.

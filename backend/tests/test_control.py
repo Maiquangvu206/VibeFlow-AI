@@ -24,7 +24,7 @@ def test_owner_session_and_recovery(tmp_path: Path) -> None:
         assert run(Command.CHECKPOINT)["checkpoints"] == 1
         run(Command.RESTORE)
         run(Command.BACKUP)
-        assert len(list(tmp_path.glob("*.db"))) == 2
+        assert len(list(tmp_path.glob("*.backup/receipt"))) == 1
         assert run(Command.PAUSE)["paused"]
         assert run(Command.STOP)["stopped"]
         assert run(Command.STATUS)["integrity"]

@@ -17,6 +17,7 @@ from .policy import (
     Action, Decision, Intent, PermissionEvaluator, PolicyManager, PolicyValidator,
     PolicyVersioning,
 )
+from .recovery import backup
 from .storage import Scope, Store
 from .workspace import WorkspaceManager
 
@@ -103,7 +104,7 @@ class Control:
             elif op == Command.RESUME:
                 self.gate.resume(scope, confirmed=True)
             elif op == Command.BACKUP:
-                self.db.backup(self.root / f"{uuid4()}.db")
+                backup(self.ws, scope, self.root / f"{uuid4()}.backup")
             elif op == Command.CHECKPOINT:
                 self.ws.checkpoint(scope)
             elif op == Command.RESTORE:

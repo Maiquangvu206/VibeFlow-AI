@@ -34,7 +34,7 @@ const labels: Record<string, [string,string,string]> = {
   empty:["Không có bản ghi","No records","記録なし"],
   valid:["Chuỗi băm khớp","Hash chain verified","ハッシュチェーン一致"],
   invalid:["Chuỗi băm không khớp","Hash chain mismatch","ハッシュチェーン不一致"],
-  backup:["Sao lưu cơ sở dữ liệu","Back up database","DB をバックアップ"],
+  backup:["Sao lưu dữ liệu và tệp dự án","Back up database and project files","DB とプロジェクトファイルをバックアップ"],
   checkpoint:["Tạo checkpoint","Create checkpoint","チェックポイント作成"],
   restore:["Khôi phục bản sao mới","Restore to new folder","新規フォルダーに復元"],
   checkpoints:["Số checkpoint","Checkpoints","チェックポイント数"],
