@@ -1,5 +1,5 @@
 # Nhật ký triển khai
-14/12/2026 · M0 chờ xác minh native và nghiệm thu. Chưa chuyển sang M1. Xem git log --oneline để đối chiếu từng nhóm file.
+14/12/2026 · M0 PASS tại 1754217. Xem các mục cuối cho trạng thái hiện hành. Xem git log --oneline để đối chiếu từng nhóm file.
 
 | Task | Status | Evidence | Blocker |
 |---|---|---|---|
@@ -45,3 +45,7 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - Job 151677696244 bước 13 FAIL do TimeoutError khi kiểm tra cổng trước Popen. Tách kiểm tra cổng và HTTP. Docker Linux PASS Ruff, mypy 8 file, pytest 8/8, policy 2/2, PyInstaller và smoke hai lần. mypy --platform win32 PASS. Chưa chạy native Windows mới.
 
 - Đối chiếu release và action.yml, ghim checkout v7.0.1, setup-node v7.2.0, setup-python v7.1.0. upload-artifact v7.0.2 đã chạy Node 24. actionlint PASS. Xem docs/reports/M0-VALIDATION.md. Chờ chạy lại đủ 4 job sau push thủ công, chưa sang M1.
+
+## Nghiệm thu cuối M0
+
+- 1754217, CI 49299856633 PASS 4/4, kiểm tra log WebView, sidecar và metadata 4 artifact. SKIPPED chỉ bước khác OS. Đạt DoD M0, chuyển M1 theo yêu cầu.

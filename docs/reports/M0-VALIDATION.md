@@ -1,5 +1,17 @@
 # Nghiệm thu M0 · 14/12/2026
 
+## Kết luận cuối cùng · PASS · 1754217
+
+[CI 49299856633](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49299856633) xác nhận đúng SHA trên main, đạt gate M0 và ADR-009.
+
+| Runner | Backend, web, Rust, Tauri release | Binary, HTTP, dừng sidecar | WebView online và offline | Artifact ID |
+|---|---|---|---|---|
+| Windows | PASS | PASS | PASS | 16759187330 |
+| Ubuntu 24.04 | PASS | PASS | PASS | 16760181223 |
+| macOS | PASS | PASS | PASS | 16757348950 |
+
+Security PASS gồm Gitleaks, npm, pip và Cargo audit, artifact 16757632218. Kiểm tra metadata bốn artifact có dung lượng và chưa hết hạn, đối chiếu log gốc từng job, không giải nén ZIP. Mỗi OS có 8 pytest PASS, 2 cảnh báo deprecation. Chỉ các bước chuẩn bị riêng cho OS khác SKIPPED. Không còn BLOCKED trong M0. Installer và Portable NOT_RUN, thuộc M8. Các phần bên dưới là lịch sử trước nghiệm thu.
+
 ## M0 · Khắc phục CI Windows sau eb8df66
 
 [Lượt 49296641691](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49296641691) trên main, đối chiếu trực tiếp từng bước trước khi sửa.
