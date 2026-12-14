@@ -94,8 +94,10 @@ class VMProvider(OCIProvider):
 
 
 class SandboxGateway:
-    def __init__(self, db: Store, provider: SandboxProvider | None = None):
+    def __init__(self, db: Store, provider: SandboxProvider | None = None, *,
+                 admin: UUID | None = None):
         self.db = db
+        self._admin = admin
         self.provider = provider or OCIProvider()
         self.resources = ResourceManager(db)
         self.running: dict[UUID, Scope] = {}
@@ -190,9 +192,12 @@ class SandboxGateway:
     def resume(self, scope: Scope, *, confirmed: bool) -> None:
         """Owner-only admission reset. A stopped lease never becomes runnable."""
         with self.db.lock:
-            if not confirmed or self.running:
+            if confirmed is not True or self.running or scope.owner != self._admin:
                 raise PermissionError("confirmation and quiescence required")
             with self.db.scoped(scope) as c:
+                c.exec_driver_sql(
+                    "UPDATE approvals SET used=1 WHERE project_id=? AND used=0", (scope.key,)
+                )
                 c.exec_driver_sql("UPDATE control SET stopped=0 WHERE id=1")
                 c.exec_driver_sql("UPDATE projects SET paused=0 WHERE id=?", (scope.key,))
 

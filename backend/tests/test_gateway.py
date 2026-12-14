@@ -26,10 +26,28 @@ class Fake:
         del self.active[lease]
 
 
+def test_global_resume_requires_installation_owner_and_invalidates_grants(tmp_path: Path) -> None:
+    db = Store(tmp_path / "db")
+    a, b = db.create(uuid4()), db.create(uuid4())
+    gate = SandboxGateway(db, Fake(), admin=a.owner)
+    intent = Intent.from_bytes(uuid4(), Action.PUSH, uuid4(), b"fixture")
+    version = PolicyManager(db).publish(a, PolicyValidator(company={Action.PUSH: Rule.PREFERRED}))
+    approvals = Approvals(db)
+    key = approvals.request(a, intent)
+    approvals.approve(a, key, a.owner)
+    gate.emergency_stop()
+    with pytest.raises(PermissionError):
+        gate.resume(b, confirmed=True)
+    assert gate.stopped()
+    gate.resume(a, confirmed=True)
+    with db.scoped(a) as c:
+        assert not approvals.consume(c, a, intent, str(version), key)
+
+
 def test_blocked_and_stop(tmp_path: Path) -> None:
     db = Store(tmp_path / "db")
     a, b = db.create(uuid4()), db.create(uuid4())
-    cmd = Intent(uuid4(), Action.EXECUTE, uuid4(), "abc")
+    cmd = Intent.from_bytes(uuid4(), Action.EXECUTE, uuid4(), b"abc")
     for scope in (a, b):
         PolicyManager(db).publish(scope, PolicyValidator(company={cmd.action: Rule.FLEXIBLE}))
     for gateway in (SandboxGateway(db), SandboxGateway(db, VMProvider())):
@@ -58,7 +76,7 @@ def test_limits_expiry_and_crash(tmp_path: Path) -> None:
     fake = Fake()
     gate = SandboxGateway(db, fake)
     gate.resources.configure(a, Limits(seconds=1))
-    cmd = Intent(uuid4(), Action.INSTALL, uuid4(), "a")
+    cmd = Intent.from_bytes(uuid4(), Action.INSTALL, uuid4(), b"a")
     config = PolicyValidator(company={cmd.action: Rule.FLEXIBLE})
     PolicyManager(db).publish(a, config)
     approvals = Approvals(db)

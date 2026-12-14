@@ -32,7 +32,7 @@ def test_approval_and_audit(tmp_path: Path) -> None:
     cfg = PolicyValidator(company={Action.PUSH: Rule.PREFERRED})
     version = str(PolicyManager(db).publish(a, cfg))
     PolicyManager(db).publish(b, cfg)
-    intent = Intent(uuid4(), Action.PUSH, uuid4(), "private")
+    intent = Intent.from_bytes(uuid4(), Action.PUSH, uuid4(), b"private")
     approvals = Approvals(db)
     key = approvals.request(a, intent)
     for scope, actor in [(a, intent.actor), (b, b.owner)]:
@@ -50,3 +50,22 @@ def test_approval_and_audit(tmp_path: Path) -> None:
     with db.scoped(a) as c:
         c.exec_driver_sql("UPDATE audit SET result='changed' WHERE project_id=?", (a.key,))
     assert not audit.verify(a)
+
+
+def test_cannot_reuse_old_policy_or_approve_own_agent(tmp_path: Path) -> None:
+    db = Store(tmp_path / "db")
+    scope = db.create(uuid4())
+    config = PolicyValidator(company={Action.INSTALL: Rule.PREFERRED})
+    version = str(PolicyManager(db).publish(scope, config))
+    approvals = Approvals(db)
+    intent = Intent.from_bytes(uuid4(), Action.INSTALL, uuid4(), b"fixture")
+    with pytest.raises(ValueError, match="SHA-256"):
+        replace(intent, payload_hash="plaintext")
+    for own in (replace(intent, actor=scope.owner), replace(intent, agent=scope.owner)):
+        with pytest.raises(PermissionError):
+            approvals.request(scope, own)
+    key = approvals.request(scope, intent)
+    approvals.approve(scope, key, scope.owner)
+    PolicyManager(db).publish(scope, PolicyValidator())
+    with db.scoped(scope) as c:
+        assert not approvals.consume(c, scope, intent, version, key)

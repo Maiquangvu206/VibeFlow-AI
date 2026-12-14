@@ -73,8 +73,10 @@ class Approvals:
         self.db = db
 
     def request(self, scope: Scope, intent: Intent, ttl: int = 300) -> UUID:
-        if not 1 <= ttl <= 900:
+        if type(ttl) is not int or not 1 <= ttl <= 900:
             raise ValueError("ttl")
+        if scope.owner in (intent.actor, intent.agent):
+            raise PermissionError("self approval")
         key = uuid4()
         with self.db.scoped(scope) as c:
             version, config = PolicyVersioning.current(c, scope)
@@ -102,14 +104,19 @@ class Approvals:
             ).first()
             if not row:
                 raise PermissionError("invalid approval")
-            Audit._append(c, scope, Intent(human, Action(row[0]), key, ""), version,
+            Audit._append(c, scope, Intent.from_bytes(human, Action(row[0]), key, b""), version,
                           Decision.REQUIRE_APPROVAL, "approved", str(key))
 
     @staticmethod
     def consume(c: Connection, scope: Scope, intent: Intent, version: str, key: UUID) -> bool:
+        if scope.owner in (intent.actor, intent.agent):
+            return False
         return c.exec_driver_sql(
             "UPDATE approvals SET used=1 WHERE project_id=? AND id=? AND policy=? AND digest=? "
-            "AND approver=? AND actor<>approver AND expires>? AND used=0",
+            "AND approver=? AND actor<>approver AND expires>? AND used=0 AND actor=? AND action=? "
+            "AND EXISTS (SELECT 1 FROM projects JOIN control ON control.id=1 "
+            "WHERE projects.id=? AND owner=? AND paused=0 AND stopped=0) "
+            "AND policy=(SELECT id FROM policies WHERE project_id=? ORDER BY rowid DESC LIMIT 1)",
             (scope.key, str(key), version, intent.digest(scope, version), str(scope.owner),
-             time.time()),
+             time.time(), str(intent.actor), intent.action.value, scope.key, str(scope.owner), scope.key),
         ).rowcount == 1

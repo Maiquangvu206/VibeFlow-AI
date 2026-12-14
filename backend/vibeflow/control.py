@@ -70,6 +70,7 @@ class Control:
                 raise PermissionError("redirect")
             project, owner = self.pointer.read_text("ascii").splitlines()
             self.scope = Scope(UUID(project), UUID(owner))
+            self.gate = SandboxGateway(self.db, admin=self.scope.owner)
             self.gate.recover(self.scope)
 
     def _initialize(self) -> None:
@@ -81,6 +82,7 @@ class Control:
         with self.pointer.open("x", encoding="ascii") as out:
             out.write(f"{scope.key}\n{scope.owner}")
         self.scope = scope
+        self.gate = SandboxGateway(self.db, admin=scope.owner)
 
     def handle(self, request: Request) -> dict[str, object]:
         self.session.require(request.token.get_secret_value())
@@ -114,7 +116,7 @@ class Control:
             if op != Command.STATUS:
                 with self.db.scoped(scope) as c:
                     version, _ = PolicyVersioning.current(c, scope)
-                    event = Intent(scope.owner, Action.ADMIN, scope.project, "")
+                    event = Intent.from_bytes(scope.owner, Action.ADMIN, scope.project, op.value.encode())
                     Audit._append(c, scope, event, version, Decision.ALLOW, op.value)
         return self.status()
 
@@ -143,7 +145,7 @@ class Control:
             ).scalar_one())
             state["pending"] = [dict(r) for r in c.exec_driver_sql(
                 "SELECT id,action,actor,expires FROM approvals WHERE project_id=? "
-                "AND policy=? AND approver IS NULL AND expires>unixepoch() LIMIT 50",
+                "AND policy=? AND used=0 AND approver IS NULL AND expires>unixepoch() LIMIT 50",
                 (scope.key, version),
             ).mappings()]
             state["running"] = int(c.exec_driver_sql(

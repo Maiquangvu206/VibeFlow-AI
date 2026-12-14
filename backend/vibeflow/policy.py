@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 import hashlib
 import json
+import re
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -131,6 +132,19 @@ class Intent:
     target: UUID
     payload_hash: str
     agent: UUID | None = None
+
+    def __post_init__(self) -> None:
+        if (not isinstance(self.actor, UUID) or not isinstance(self.target, UUID)
+                or not isinstance(self.action, Action)
+                or (self.agent is not None and not isinstance(self.agent, UUID))):
+            raise ValueError("invalid intent identity")
+        if not re.fullmatch("[a-f0-9]{64}", self.payload_hash):
+            raise ValueError("expected SHA-256 digest")
+
+    @classmethod
+    def from_bytes(cls, actor: UUID, action: Action, target: UUID, payload: bytes,
+                   agent: UUID | None = None) -> "Intent":
+        return cls(actor, action, target, hashlib.sha256(payload).hexdigest(), agent)
 
     def digest(self, scope: Scope, version: str) -> str:
         fields = [scope.key, version, str(self.actor), str(self.agent), self.action.value,

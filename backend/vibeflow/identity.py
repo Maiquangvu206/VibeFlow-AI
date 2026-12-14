@@ -46,6 +46,8 @@ class CredentialStore:
             return False
 
     def _service(self, scope: Scope, ref: UUID) -> str:
+        if not isinstance(ref, UUID):
+            raise ValueError("invalid credential reference")
         return f"VibeFlow/{self.db.workspace(scope)}/{ref}"
 
     def save(self, scope: Scope, ref: UUID, value: SecretStr) -> None:
