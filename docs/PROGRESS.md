@@ -1,9 +1,9 @@
 # Nhật ký triển khai
-Trạng thái: chưa bắt đầu M0. Bộ tài liệu thiết kế ban đầu đã tạo; chưa có code, build, test hoặc repository public.
+M0 đang triển khai từ 14/12/2026. Xem git log --oneline để đối chiếu từng nhóm file.
 
 | Task | Status | Evidence | Blocker |
 |---|---|---|---|
-| M0-01 | todo | — | — |
+| M0-01 | đã khóa | ADR-009, npm install --ignore-scripts, uv lock, cargo generate-lockfile đạt trong Linux | Xác minh native qua CI |
 | M0-02 | todo | — | — |
 | M0-03 | todo | — | — |
 | M0-04 | todo | — | — |

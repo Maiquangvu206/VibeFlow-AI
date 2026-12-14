@@ -1,0 +1,27 @@
+{
+  "name": "vibeflow",
+  "private": true,
+  "license": "Apache-2.0",
+  "workspaces": [
+    "apps/web",
+    "packages/ui",
+    "packages/contracts"
+  ],
+  "scripts": {
+    "lint": "biome lint apps/web/src packages",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build apps/web",
+    "desktop": "cd apps/desktop && tauri build --no-bundle"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.3.8",
+    "@tauri-apps/cli": "2.9.6",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.1",
+    "vitest": "4.0.18",
+    "jsdom": "27.4.0"
+  }
+}

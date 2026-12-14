@@ -17,3 +17,8 @@ workspaces/
 models/
 backups/
 .local/
+backend/.tools/
+.mypy_cache/
+.ruff_cache/
+apps/desktop/src-tauri/gen/
+*.spec
