@@ -106,6 +106,13 @@ class SandboxGateway:
         with self.db._transaction() as c:
             return bool(c.exec_driver_sql("SELECT stopped FROM control WHERE id=1").scalar_one())
 
+    def _simulation_available(self) -> bool:
+        try:
+            return self.provider.capability() == "simulation"
+        except Exception:
+            # Probe diagnostics can contain private paths or provider credentials.
+            return False
+
     def dispatch(self, scope: Scope, intent: Intent, approval: UUID | None = None) -> str:
         with self.db.lock:
             with self.db.scoped(scope) as c:
@@ -126,7 +133,7 @@ class SandboxGateway:
                     reason = "STOPPED"
                 elif decision == Decision.DENY:
                     reason = "POLICY"
-                elif self.provider.capability() != "simulation":
+                elif not self._simulation_available():
                     reason = "BLOCKED"
                 elif not self.resources.admits(limits, count):
                     reason = "LIMIT"

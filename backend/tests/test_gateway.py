@@ -70,6 +70,29 @@ def test_blocked_and_stop(tmp_path: Path) -> None:
         assert Audit(db).verify(a)
 
 
+def test_probe_and_cancellation_failure(tmp_path: Path) -> None:
+    db = Store(tmp_path / "db")
+    scope = db.create(uuid4())
+    fake = Fake()
+    gate = SandboxGateway(db, fake, admin=scope.owner)
+    cmd = Intent.from_bytes(uuid4(), Action.EXECUTE, uuid4(), b"fixture")
+    PolicyManager(db).publish(scope, PolicyValidator(company={cmd.action: Rule.FLEXIBLE}))
+    with patch.object(fake, "capability", side_effect=OSError("private-diagnostic")):
+        assert gate.dispatch(scope, cmd) == "BLOCKED"
+        assert not fake.active
+        assert "private-diagnostic" not in str(Audit(db).search(scope))
+    with patch.object(gate.resources, "sample", return_value=Usage(0, 4096, 4096, 5, 0)):
+        assert gate.dispatch(scope, cmd) == "SIMULATED"
+    with patch.object(fake, "cancel_tree", side_effect=OSError("fixture")):
+        with pytest.raises(RuntimeError, match="cancellation incomplete"):
+            gate.emergency_stop()
+    assert gate.stopped() and gate.dispatch(scope, cmd) == "STOPPED"
+    with pytest.raises(PermissionError):
+        gate.resume(scope, confirmed=True)
+    gate.emergency_stop()
+    assert not fake.active and gate.stopped()
+
+
 def test_limits_expiry_and_crash(tmp_path: Path) -> None:
     db = Store(tmp_path / "db")
     a = db.create(uuid4())
