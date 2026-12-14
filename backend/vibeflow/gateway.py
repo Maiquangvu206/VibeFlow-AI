@@ -1,6 +1,7 @@
 """Trusted single-writer control plane. No host executor."""
 from dataclasses import dataclass
 import shutil
+from threading import Thread
 import time
 from typing import Literal, Protocol, Sequence
 from uuid import UUID, uuid4
@@ -10,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.engine import Connection
 
 from .ledger import Approvals, Audit
+from .oci import DockerProvider
 from .policy import Decision, Intent, PermissionEvaluator, PolicyVersioning
 from .storage import Scope, Store
 
@@ -73,7 +75,7 @@ class Job:
 
 
 class SandboxProvider(Protocol):
-    def capability(self) -> Literal["blocked", "simulation"]: ...
+    def capability(self) -> Literal["blocked", "simulation", "docker"]: ...
     def start(self, job: Job) -> None: ...
     def cancel_tree(self, lease: UUID) -> None: ...
 
@@ -106,12 +108,15 @@ class SandboxGateway:
         with self.db._transaction() as c:
             return bool(c.exec_driver_sql("SELECT stopped FROM control WHERE id=1").scalar_one())
 
-    def _simulation_available(self) -> bool:
+    def _mode(self) -> str:
         try:
-            return self.provider.capability() == "simulation"
+            mode = self.provider.capability()
+            if mode == "docker" and isinstance(self.provider, DockerProvider):
+                return "docker"
+            return "simulation" if mode == "simulation" else "blocked"
         except Exception:
             # Probe diagnostics can contain private paths or provider credentials.
-            return False
+            return "blocked"
 
     def dispatch(self, scope: Scope, intent: Intent, approval: UUID | None = None) -> str:
         with self.db.lock:
@@ -120,7 +125,7 @@ class SandboxGateway:
                 decision = PermissionEvaluator.evaluate(policy, intent.action)
                 limits = self.resources.limits(c, scope)
                 count: int = c.exec_driver_sql(
-                    "SELECT count(*) FROM leases WHERE project_id=? AND state='running'",
+                    "SELECT count(*) FROM leases WHERE project_id=? AND state IN ('running','oci')",
                     (scope.key,),
                 ).scalar_one()
                 paused: int = c.exec_driver_sql(
@@ -133,7 +138,7 @@ class SandboxGateway:
                     reason = "STOPPED"
                 elif decision == Decision.DENY:
                     reason = "POLICY"
-                elif not self._simulation_available():
+                elif (mode := self._mode()) == "blocked":
                     reason = "BLOCKED"
                 elif not self.resources.admits(limits, count):
                     reason = "LIMIT"
@@ -146,20 +151,48 @@ class SandboxGateway:
                     Audit._append(c, scope, intent, version, decision, "rejected", error=reason)
                     return reason
                 job = Job(scope.project, uuid4(), intent, limits)
+                deadline = time.monotonic() + limits.seconds
                 c.exec_driver_sql(
                     "INSERT INTO leases(project_id,id,policy,state,expires) VALUES (?,?,?,?,?)",
-                    (scope.key, str(job.lease), version, "running", time.time() + limits.seconds),
+                    (scope.key, str(job.lease), version, "oci" if mode == "docker" else "running",
+                     time.time() + limits.seconds),
                 )
                 Audit._append(c, scope, intent, version, decision, "leased", used)
             self.running[job.lease] = scope
             try:
                 self.provider.start(job)
+                if mode == "docker":
+                    Thread(target=self._watch, args=(scope, job.lease, deadline),
+                           daemon=True).start()
             except Exception:
-                self.cancel(scope, job.lease)
+                try:
+                    self.cancel(scope, job.lease)
+                except Exception:
+                    self.emergency_stop()
                 with self.db.scoped(scope) as c:
                     Audit._append(c, scope, intent, version, decision, "failed", used, "PROVIDER")
                 return "BLOCKED"
-            return "SIMULATED"
+            return "STARTED" if mode == "docker" else "SIMULATED"
+
+    def _watch(self, scope: Scope, lease: UUID, deadline: float) -> None:
+        while True:
+            time.sleep(0.25)
+            with self.db.lock:
+                if self.running.get(lease) != scope:
+                    return
+                try:
+                    if time.monotonic() >= deadline:
+                        self.cancel(scope, lease)
+                    elif isinstance(self.provider, DockerProvider) and self.provider.finished(lease):
+                        self.cancel(scope, lease)
+                    else:
+                        self.expire(scope)
+                except Exception:
+                    try:
+                        self.emergency_stop()
+                    except Exception:
+                        # Keep the persisted stop and retry cleanup while Docker recovers.
+                        continue
 
     def cancel(self, scope: Scope, lease: UUID) -> None:
         with self.db.lock:
@@ -213,8 +246,16 @@ class SandboxGateway:
         with self.db.lock:
             self._cancel_all(scope)
             with self.db.scoped(scope) as c:
+                abandoned: Sequence[str] = c.exec_driver_sql(
+                    "SELECT id FROM leases WHERE project_id=? AND state='oci'", (scope.key,)
+                ).scalars().all()
+                for lease in abandoned:
+                    if not isinstance(self.provider, DockerProvider):
+                        raise RuntimeError("Docker supervisor required for recovery")
+                    self.provider.cancel_tree(UUID(lease))
                 c.exec_driver_sql(
-                    "UPDATE leases SET state='interrupted' WHERE project_id=? AND state='running'",
+                    "UPDATE leases SET state='interrupted' WHERE project_id=? "
+                    "AND state IN ('running','oci')",
                     (scope.key,),
                 )
 
@@ -222,7 +263,8 @@ class SandboxGateway:
         with self.db.lock:
             with self.db.scoped(scope) as c:
                 keys: Sequence[str] = c.exec_driver_sql(
-                    "SELECT id FROM leases WHERE project_id=? AND state='running' AND expires<=?",
+                    "SELECT id FROM leases WHERE project_id=? "
+                    "AND state IN ('running','oci') AND expires<=?",
                     (scope.key, time.time()),
                 ).scalars().all()
             for key in keys:

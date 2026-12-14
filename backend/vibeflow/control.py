@@ -150,7 +150,7 @@ class Control:
                 (scope.key, version),
             ).mappings()]
             state["running"] = int(c.exec_driver_sql(
-                "SELECT COUNT(*) FROM leases WHERE project_id=? AND state='running'",
+                "SELECT COUNT(*) FROM leases WHERE project_id=? AND state IN ('running','oci')",
                 (scope.key,),
             ).scalar_one())
             state["checkpoints"] = int(c.exec_driver_sql(

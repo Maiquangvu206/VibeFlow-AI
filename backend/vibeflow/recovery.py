@@ -14,7 +14,7 @@ def _copy(db: Store, scope: Scope, source: Path, destination: Path,
         if c.exec_driver_sql("SELECT 1 FROM projects WHERE id<>?", (scope.key,)).first():
             raise PermissionError("single project required")
         if c.exec_driver_sql(
-            "SELECT 1 FROM leases WHERE project_id=? AND state='running'", (scope.key,)
+            "SELECT 1 FROM leases WHERE project_id=? AND state IN ('running','oci')", (scope.key,)
         ).first():
             raise PermissionError("active lease")
         rows = c.exec_driver_sql(

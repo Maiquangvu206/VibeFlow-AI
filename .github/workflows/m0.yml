@@ -81,6 +81,14 @@ jobs:
           uv run --offline --locked python -m pytest -q --junitxml=../ci-reports/pytest.xml
           uv run --offline --locked pyinstaller --collect-submodules keyring.backends --onedir --name vibeflow-api sidecar.py
           ./dist/vibeflow-api/vibeflow-api --check
+      - name: Docker gateway and enforced limits
+        if: runner.os == 'Linux' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        timeout-minutes: 5
+        working-directory: backend
+        run: |
+          set -eo pipefail
+          docker pull python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+          uv run --offline --locked python oci_smoke.py | tee ../ci-reports/oci.txt
       - name: Sidecar HTTP and process smoke
         id: sidecar
         timeout-minutes: 5
@@ -156,6 +164,7 @@ jobs:
           path: |
             ci-reports/status.txt
             ci-reports/pytest.xml
+            ci-reports/oci.txt
             ci-reports/vitest.xml
 
   security:
