@@ -187,6 +187,15 @@ class SandboxGateway:
                 c.exec_driver_sql("UPDATE control SET stopped=1 WHERE id=1")
             self._cancel_all(None)
 
+    def resume(self, scope: Scope, *, confirmed: bool) -> None:
+        """Owner-only admission reset. A stopped lease never becomes runnable."""
+        with self.db.lock:
+            if not confirmed or self.running:
+                raise PermissionError("confirmation and quiescence required")
+            with self.db.scoped(scope) as c:
+                c.exec_driver_sql("UPDATE control SET stopped=0 WHERE id=1")
+                c.exec_driver_sql("UPDATE projects SET paused=0 WHERE id=?", (scope.key,))
+
     def recover(self, scope: Scope) -> None:
         # One supervisor per installation. Never replay an abandoned operation.
         with self.db.lock:

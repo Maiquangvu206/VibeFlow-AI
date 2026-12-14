@@ -28,6 +28,7 @@ class Command(StrEnum):
     CHECKPOINT = "checkpoint"
     RESTORE = "restore"
     PAUSE = "pause"
+    RESUME = "resume"
     STOP = "stop"
     REVOKE = "revoke"
 
@@ -97,6 +98,8 @@ class Control:
         if scope:
             if op == Command.PAUSE:
                 self.gate.pause(scope)
+            elif op == Command.RESUME:
+                self.gate.resume(scope, confirmed=True)
             elif op == Command.BACKUP:
                 self.db.backup(self.root / f"{uuid4()}.db")
             elif op == Command.CHECKPOINT:

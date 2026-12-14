@@ -95,7 +95,15 @@ impl Bridge {
 fn allowed(operation: &str) -> bool {
     matches!(
         operation,
-        "status" | "initialize" | "backup" | "checkpoint" | "restore" | "stop" | "pause" | "revoke"
+        "status"
+            | "initialize"
+            | "backup"
+            | "checkpoint"
+            | "restore"
+            | "stop"
+            | "pause"
+            | "resume"
+            | "revoke"
     )
 }
 

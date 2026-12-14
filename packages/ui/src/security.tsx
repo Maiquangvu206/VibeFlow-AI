@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 const pages = ["overview","sandbox","permissions","pending","events","audit","vault","limits","recovery","emergency"] as const;
 type Page = typeof pages[number];
-type Operation = "status" | "initialize" | "backup" | "checkpoint" | "restore" | "pause" | "stop" | "revoke";
+type Operation = "status" | "initialize" | "backup" | "checkpoint" | "restore" | "pause" | "stop" | "resume" | "revoke";
 export type Control = (operation: Operation) => Promise<string>;
 
 const labels: Record<string, [string,string,string]> = {
@@ -22,6 +22,8 @@ const labels: Record<string, [string,string,string]> = {
   stopped:["Đã dừng khẩn cấp","Emergency stop active","緊急停止中"],
   paused:["Dự án đã tạm dừng","Project paused","一時停止中"],
   pause:["Tạm dừng dự án","Pause project","プロジェクトを一時停止"],
+  resume:["Cho phép tác vụ mới","Allow new tasks","新規タスクを許可"],
+  resumePrompt:["Bỏ dừng toàn hệ thống và mở lại dự án này? Tác vụ cũ sẽ không chạy lại.","Clear the global stop and resume this project? Previous tasks will not restart.","全体の停止を解除してこのプロジェクトを再開しますか？既存のタスクは再実行されません。"],
   revoke:["Thu hồi phiên","Revoke session","セッションを無効化"],
   initialize:["Khởi tạo vùng dự án riêng","Initialize private project","個別プロジェクトを初期化"],
   missing:["Chưa có dự án","No project","プロジェクトなし"],
@@ -96,7 +98,7 @@ export function SecurityCenter({lang,control}:{lang:string;control?:Control}) {
   useEffect(()=>{void run("status");},[run]);
   function button(op:Operation) {
     return <button type="button" disabled={busy} data-op={op} onClick={()=>{
-      if (op==="status" || op==="stop" || window.confirm(t("confirm"))) void run(op);
+      if (op==="status" || op==="stop" || window.confirm(t(op==="resume"?"resumePrompt":"confirm"))) void run(op);
     }}>{t(op)}</button>;
   }
   function facts(values: Record<string,string|number>) {
@@ -110,7 +112,7 @@ export function SecurityCenter({lang,control}:{lang:string;control?:Control}) {
       <p>{t(s.sandbox)}</p>
       {s.project?facts({running:s.running}):button("initialize")}
       <h4>{t("usage")}</h4>{facts(s.usage)}
-      {s.project && !s.paused && button("pause")} {button("revoke")}
+      {s.project && button(s.paused || s.stopped?"resume":"pause")} {button("revoke")}
     </>;
     if (!s.project) return t("missing");
     if (page==="limits") return facts(s.limits);

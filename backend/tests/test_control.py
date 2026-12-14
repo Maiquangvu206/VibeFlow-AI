@@ -34,6 +34,14 @@ def test_owner_session_and_recovery(tmp_path: Path) -> None:
         reopened = Control(tmp_path)
         assert reopened.status()["project"] == first["project"]
         assert reopened.gate.stopped()
+        assert reopened.scope is not None
+        with pytest.raises(PermissionError):
+            reopened.gate.resume(reopened.scope, confirmed=False)
+        assert reopened.gate.stopped()
+        response = reopened.handle(Request(operation=Command.RESUME,
+                                            token=SecretStr(reopened.session.issue())))
+        assert not response["stopped"] and not response["paused"]
+        assert response["running"] == 0
         assert token.get_secret_value().encode() not in admin.db.path.read_bytes()
 
 

@@ -69,3 +69,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - Bổ sung job step managed cho Windows, Ubuntu, macOS trong workflow M1. PASS actionlint, rustfmt, policy 2/2, Ruff và mypy --platform win32 23 file. Native mới NOT_RUN.
 
 - M1-01 kiểm tra định danh gốc, hardlink DB, schema và cờ stop trước restore. Linux pytest 21/21, Ruff và mypy 23 file PASS. Kiểm tra không loại trừ mọi race trên cây do tiến trình cùng quyền sửa đồng thời.
+
+- M1-05 resume qua kênh owner, giao diện hỏi xác nhận, không chạy lại lease cũ. Linux pytest 21/21, Ruff, mypy, rustfmt, test Rust 1/1, lint, tsc, Vitest 3/3 và Vite PASS.
