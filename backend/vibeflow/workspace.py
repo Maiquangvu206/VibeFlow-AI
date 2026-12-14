@@ -2,56 +2,16 @@
 import hashlib
 import json
 import os
-from pathlib import Path, PureWindowsPath
-import stat
+from pathlib import Path
 from uuid import UUID, uuid4
 
 from .storage import Scope, Store
 
-MAX_BYTES = 16 * 1024 * 1024
+from .secure_files import MAX_BYTES, checked, create_regular, read_regular
 
 
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
-
-def checked(root: Path, name: str) -> Path:
-    parts = name.split("/")
-    if not name or "\\" in name or ":" in name or PureWindowsPath(name).anchor:
-        raise PermissionError("relative path required")
-    current = root
-    for part in parts:
-        if part in ("", ".", "..") or part.endswith((" ", ".")) or part.lower().startswith(".env"):
-            raise PermissionError("invalid component")
-        if part.upper().split(".")[0] in {"CON", "PRN", "AUX", "NUL", *(
-            f"{p}{n}" for p in ("COM", "LPT") for n in range(1, 10)
-        )}:
-            raise PermissionError("reserved")
-        current /= part
-        info = current.lstat()
-        if (stat.S_ISLNK(info.st_mode) or current.is_junction()
-                or getattr(info, "st_file_attributes", 0) & 1024
-                or info.st_dev != root.stat().st_dev):
-            raise PermissionError("redirect")
-    if not current.resolve(strict=True).is_relative_to(root):
-        raise PermissionError("escape")
-    return current
-
-
-def read_regular(root: Path, name: str) -> bytes:
-    path = checked(root, name)
-    expected = path.lstat()
-    if not stat.S_ISREG(expected.st_mode) or expected.st_nlink != 1:
-        raise PermissionError("not a private regular file")
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
-    with os.fdopen(os.open(path, flags), "rb") as f:
-        actual = os.fstat(f.fileno())
-        if not os.path.samestat(expected, actual) or actual.st_nlink != 1:
-            raise PermissionError("file replaced")
-        data = f.read(MAX_BYTES + 1)
-        if len(data) > MAX_BYTES:
-            raise ValueError("checkpoint limit")
-        return data
 
 
 class WorkspaceManager:
@@ -101,8 +61,7 @@ class WorkspaceManager:
                     entries[name] = digest(data)
                     blob = archive / entries[name]
                     if not blob.exists():
-                        with blob.open("xb") as output:
-                            output.write(data)
+                        create_regular(archive, entries[name], data)
             manifest = json.dumps(entries, sort_keys=True)
             with self.db.scoped(scope) as c:
                 c.exec_driver_sql(
@@ -128,14 +87,5 @@ class WorkspaceManager:
             data = read_regular(archive, checksum)
             if digest(data) != checksum:
                 raise ValueError("corrupt blob")
-            # Revalidate even if the manifest was modified outside the application.
-            for part in name.split("/"):
-                if not part or part in (".", "..") or any(x in part for x in ":\\"):
-                    raise PermissionError("invalid manifest")
-            dest = target / name
-            if not dest.resolve().is_relative_to(target):
-                raise PermissionError("escape")
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            with dest.open("xb") as output:
-                output.write(data)
+            create_regular(target, name, data)
         return target
