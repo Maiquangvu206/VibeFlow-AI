@@ -37,3 +37,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - LICENSE lấy từ Apache, README đã đối chiếu. git check-ignore kiểm tra 10 đường dẫn, .env.example vẫn được phép. Gitleaks 11 commit đầu PASS. Kiểm tra tên file và nội dung các revision không phát hiện dữ liệu nhạy cảm theo mẫu. Metadata Git chứa email tác giả.
 
 - actionlint 1.7.12 PASS, tạo JUnit pytest và Vitest trong Linux PASS. CI chỉ đọc, giới hạn job 45/25 phút, giữ báo cáo 7 ngày. Chờ xác minh upload trên GitHub. Run 49295391909 của 51c519e xác nhận Gitleaks và cargo audit PASS, npm và pip FAIL với phiên bản cũ.
+
+- Báo cáo M0.2 cập nhật sau c10e40d, cbf3f3d, d7ba31d. npm ci sạch PASS, uv export và pip-audit PASS, Gitleaks 14 commit trước báo cáo PASS. main dự kiến đi trước origin/main 4 commit gồm báo cáo. Chờ push thủ công và CI đúng SHA. Vẫn dừng ở M0.
