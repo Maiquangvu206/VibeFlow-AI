@@ -1,5 +1,12 @@
 name: M0
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: m0-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -9,7 +16,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 70
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
@@ -54,7 +61,9 @@ jobs:
           rustup component add clippy rustfmt
           rustc -vV
           cargo -V
+      - run: mkdir -p ci-reports
       - name: Desktop security policy
+        id: policy
         run: python scripts/test_desktop_policy.py -v
       - name: Dependencies
         run: |
@@ -63,20 +72,27 @@ jobs:
           cd backend
           uv sync --locked
       - name: Backend
+        id: backend
         working-directory: backend
         run: |
           uv run --offline --locked ruff check vibeflow tests sidecar.py smoke.py
           uv run --offline --locked mypy vibeflow tests sidecar.py smoke.py
-          uv run --offline --locked python -m pytest -q
+          uv run --offline --locked python -m pytest -q --junitxml=../ci-reports/pytest.xml
           uv run --offline --locked pyinstaller --onedir --name vibeflow-api sidecar.py
           ./dist/vibeflow-api/vibeflow-api --check
+      - name: Sidecar HTTP and process smoke
+        id: sidecar
+        timeout-minutes: 5
+        run: python backend/smoke.py
       - name: Web
+        id: web
         run: |
           npm run lint
           npm run typecheck
-          npm test
+          npm test -- --reporter=default --reporter=junit --outputFile.junit=ci-reports/vitest.xml
           npm run build
       - name: Rust compilation and tests
+        id: rust
         working-directory: apps/desktop/src-tauri
         run: |
           cargo fmt --check
@@ -84,24 +100,54 @@ jobs:
           cargo clippy --frozen --all-targets --all-features -- -D warnings
           cargo test --frozen
       - name: Tauri release build
+        id: release
         working-directory: apps/desktop/src-tauri
         run: cargo build --frozen --release --features tauri/custom-protocol
-      - name: Sidecar HTTP and process smoke
-        run: python backend/smoke.py
       - name: Instrumented Tauri build
+        id: instrumented
         working-directory: apps/desktop/src-tauri
         run: cargo build --frozen --features smoke,tauri/custom-protocol
       - name: WebView online and offline
+        id: webview
+        timeout-minutes: 5
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then
             dbus-run-session -- xvfb-run -a python backend/smoke.py --desktop
           else
             python backend/smoke.py --desktop
           fi
+      - name: Record outcomes
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          mkdir -p ci-reports
+          cat > ci-reports/status.txt <<'END'
+          sha=${{ github.sha }}
+          policy=${{ steps.policy.outcome }}
+          backend=${{ steps.backend.outcome }}
+          web=${{ steps.web.outcome }}
+          rust=${{ steps.rust.outcome }}
+          release=${{ steps.release.outcome }}
+          sidecar=${{ steps.sidecar.outcome }}
+          instrumented=${{ steps.instrumented.outcome }}
+          webview=${{ steps.webview.outcome }}
+          END
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m0-${{ matrix.os }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ci-reports/status.txt
+            ci-reports/pytest.xml
+            ci-reports/vitest.xml
 
   security:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -114,12 +160,18 @@ jobs:
         with:
           python-version: '3.13'
       - name: Gitleaks
+        id: secrets
+        timeout-minutes: 5
         run: |
           docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 git --redact --log-opts=--all /repo
       - name: npm audit
+        id: npm
+        timeout-minutes: 5
         if: always() && !cancelled()
         run: npm audit --ignore-scripts
       - name: pip-audit
+        id: python
+        timeout-minutes: 5
         if: always() && !cancelled()
         working-directory: backend
         run: |
@@ -127,8 +179,31 @@ jobs:
           uv export --frozen --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
           pip-audit --disable-pip --no-deps -r "$RUNNER_TEMP/requirements.txt"
       - name: Cargo audit
+        id: cargo
         if: always() && !cancelled()
         working-directory: apps/desktop/src-tauri
         run: |
           cargo install cargo-audit --locked --version 0.22.1
           cargo audit
+      - name: Record outcomes
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          mkdir -p ci-reports
+          cat > ci-reports/status.txt <<'END'
+          sha=${{ github.sha }}
+          secrets=${{ steps.secrets.outcome }}
+          npm=${{ steps.npm.outcome }}
+          python=${{ steps.python.outcome }}
+          cargo=${{ steps.cargo.outcome }}
+          END
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m0-security-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ci-reports/status.txt

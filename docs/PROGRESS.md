@@ -35,3 +35,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - i18next 26.7.2 và pytest 9.0.3. npm audit gói công khai và pip-audit uv.lock PASS. Linux cách ly PASS lint, typecheck, pytest 4/4, Vitest 2/2, policy 2/2, Vite, PyInstaller và smoke HTTP. Còn 2 cảnh báo deprecation.
 
 - LICENSE lấy từ Apache, README đã đối chiếu. git check-ignore kiểm tra 10 đường dẫn, .env.example vẫn được phép. Gitleaks 11 commit đầu PASS. Kiểm tra tên file và nội dung các revision không phát hiện dữ liệu nhạy cảm theo mẫu. Metadata Git chứa email tác giả.
+
+- actionlint 1.7.12 PASS, tạo JUnit pytest và Vitest trong Linux PASS. CI chỉ đọc, giới hạn job 45/25 phút, giữ báo cáo 7 ngày. Chờ xác minh upload trên GitHub. Run 49295391909 của 51c519e xác nhận Gitleaks và cargo audit PASS, npm và pip FAIL với phiên bản cũ.
