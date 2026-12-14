@@ -1,0 +1,6 @@
+# Open-source release
+Apache-2.0 đã chốt; thêm toàn văn LICENSE chuẩn và NOTICE khi cần trước public release, kiểm tra license dependency/model; không tự đóng gói model chưa có quyền phân phối. README vi/en, hướng dẫn ja, CONTRIBUTING, SECURITY, PRIVACY, CODE_OF_CONDUCT, CHANGELOG, ROADMAP, issue/PR templates. Không đưa dữ liệu người dùng hoặc API key vào repository. GitHub Actions build matrix, dependency scanning, SBOM, checksum SHA-256, release notes; pin action đáng tin cậy, quyền tối thiểu, không cấp secret cho PR không tin cậy.
+
+Windows EXE/MSI + ZIP; Linux DEB/RPM hoặc AppImage + archive; macOS DMG + app archive. Kiểm tra kiến trúc CPU được hỗ trợ thực tế. Portable không đồng nghĩa không cần runtime ngoài; ghi rõ Docker/Ollama/Tailscale tùy tính năng. Keyring vẫn theo OS; không lưu plaintext key cạnh portable app. Setup wizard kiểm tra phần cứng, storage, runtime, provider, sandbox, profile, remote opt-in; không âm thầm cài dependency hệ thống. Uninstall giữ project mặc định và hỏi trước khi xóa.
+
+Ký update manifest/artifact, xác minh chữ ký trước update; Authenticode và macOS notarization là công việc riêng có thể phát sinh chi phí. Nếu chưa ký, công bố rõ hạn chế và không hướng dẫn tắt bảo vệ OS. Không tự public repo/push/release nếu chưa có quyền. Release MVP chỉ khi gate M8 đạt; version SemVer, pre-release alpha/beta trước stable.

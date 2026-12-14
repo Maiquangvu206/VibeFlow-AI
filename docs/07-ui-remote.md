@@ -1,0 +1,9 @@
+# UI/UX và remote
+Client Portal mặc định: danh sách dự án, tạo mới/import, chat PM, tài liệu, yêu cầu/baseline, change request, proposal approval, tiến độ, preview, bàn giao, lịch sử. Admin riêng: Director, phòng ban, agents, API/runtime, profile, tài nguyên, security/audit, backup, remote settings. Mọi màn hình project có tên/ID rõ; đổi project không trộn chat. Tiến độ dựa trên task đã nghiệm thu, không dùng phần trăm AI tự đoán; hiện blocked/unknown khi cần.
+
+## Luồng chính
+New project → nhập ý tưởng hoặc upload → PM hỏi làm rõ → báo cáo khả thi → proposal có phạm vi/rủi ro/tiêu chí → duyệt → timeline/task → preview → nghiệm thu. Change request hiển thị diff, tác động, quyết định và phiên bản trước/sau. Có search lịch sử và export. Emergency stop luôn dễ truy cập ở admin và remote đã xác thực.
+## Design
+Giao diện VibeFlow mặc định sáng, trung tính, responsive; dark mode tùy chọn. Đây là đề xuất UI ứng dụng, không ép UI sản phẩm khách hàng. i18next vi/en/ja, không hard-code text; keyboard, focus, contrast, screen reader labels. Mobile ưu tiên chat/approval/status; tablet split view; desktop đầy đủ. Loading/empty/error/offline states rõ ràng.
+## Remote
+Mặc định chỉ loopback. LAN/Tailscale bật opt-in, HTTPS với chứng chỉ tin cậy; không mở public port. Pairing mã một lần hết hạn, xác thực chủ sở hữu, token ngắn hạn và thu hồi; cookie Secure/HttpOnly/SameSite nếu dùng cookie, CSRF và origin validation. Không expose Ollama, Docker hoặc terminal host. PWA cache shell, không cache secret/tài liệu nhạy cảm mặc định. WebSocket reconnect/replay; offline chỉ xem dữ liệu đã được phép cache, không báo lệnh thành công khi chưa có ACK. Preview proxy auth theo project, origin cách ly khỏi admin, không cho arbitrary host URL. Laptop phải bật và service hoạt động; không hứa chạy khi sleep/tắt máy. Push notification là mở rộng sau khi xác minh hỗ trợ và consent.

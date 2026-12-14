@@ -1,0 +1,24 @@
+schema_version: 1
+name: Portfolio tiếng Việt
+language:
+  chat: vi
+  documentation: vi
+  commit: vi
+  ui: vi
+git:
+  format: "{type}({scope}): {description}"
+  auto_commit: true
+  auto_push: false
+  require_tests: true
+ui:
+  theme: light
+  style: minimalist
+technology:
+  frontend: {value: React, level: preferred}
+  backend: {value: FastAPI, level: preferred}
+  database: {value: SQLite, level: flexible}
+quality:
+  review_required: true
+  update_docs: true
+api:
+  free_only: true

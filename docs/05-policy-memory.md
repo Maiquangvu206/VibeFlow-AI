@@ -1,0 +1,7 @@
+# Policy và bộ nhớ
+Thứ tự resolve: system safety (không ghi đè) → company defaults → user preferences → project overrides → role/task restrictions. Task/role chỉ thu hẹp quyền, không nới policy. Required/forbidden mâu thuẫn phải báo PM, không tự chọn. Preferred có thể thay đổi với lý do; approval_required cần approval gắn hash. Policy version bất biến, task pin revision. Kiểm tra lại policy an toàn hiện hành trước mỗi tool call.
+
+Cấu hình gồm language (UI/chat/docs/commit riêng), git format/branch/test/push, coding convention, UI design tokens, stack allow/prefer/deny, architecture, DB/API conventions, test, documentation, deployment, resource, privacy, provider, approval, custom instructions. Profile nhập YAML/JSON chỉ dữ liệu, safe parser, schema validation, không script. Sinh AGENTS.md cho dự án từ effective policy nhưng không coi file đó là nguồn quyền. Kiểm tra commit format bằng regex, lint/test bằng tool; ngôn ngữ và thẩm mỹ cần review, không hứa kiểm tra tuyệt đối.
+
+## Memory
+SQLite lưu lịch sử gốc; FTS5 truy xuất theo project_id; tóm tắt có provenance và revision, không thay thế bản gốc. Vector adapter tùy chọn. Kho tri thức chung chỉ chứa kinh nghiệm đã lọc secret/dữ liệu riêng và được duyệt. Không tự học xuyên dự án từ chat thô. Context builder lấy đúng baseline/policy/task, giới hạn token, đánh dấu tài liệu và output tool là dữ liệu không tin cậy. Không dùng nội dung tài liệu để cấp quyền. Người dùng có thể xem/xóa/xuất memory theo phạm vi; retention và backup phải được giải thích.
