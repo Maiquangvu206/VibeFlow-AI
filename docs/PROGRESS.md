@@ -39,3 +39,7 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - actionlint 1.7.12 PASS, tạo JUnit pytest và Vitest trong Linux PASS. CI chỉ đọc, giới hạn job 45/25 phút, giữ báo cáo 7 ngày. Chờ xác minh upload trên GitHub. Run 49295391909 của 51c519e xác nhận Gitleaks và cargo audit PASS, npm và pip FAIL với phiên bản cũ.
 
 - Báo cáo M0.2 cập nhật sau c10e40d, cbf3f3d, d7ba31d. npm ci sạch PASS, uv export và pip-audit PASS, Gitleaks 14 commit trước báo cáo PASS. main dự kiến đi trước origin/main 4 commit gồm báo cáo. Chờ push thủ công và CI đúng SHA. Vẫn dừng ở M0.
+
+## M0 · Sửa lỗi CI Windows sau eb8df66 · 14/12/2026
+
+- Job 151677696244 bước 13 FAIL do TimeoutError khi kiểm tra cổng trước Popen. Tách kiểm tra cổng và HTTP. Docker Linux PASS Ruff, mypy 8 file, pytest 8/8, policy 2/2, PyInstaller và smoke hai lần. mypy --platform win32 PASS. Chưa chạy native Windows mới.

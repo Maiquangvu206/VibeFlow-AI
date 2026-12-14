@@ -2,6 +2,7 @@
 
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -12,18 +13,35 @@ ROOT = Path(__file__).resolve().parent
 EXT = ".exe" if os.name == "nt" else ""
 API = ROOT / "dist" / "vibeflow-api" / ("vibeflow-api" + EXT)
 GUI = ROOT.parent / "apps/desktop/src-tauri/target/debug" / ("vibeflow" + EXT)
+ADDRESS = ("127.0.0.1", 8765)
+
+
+def require_free_port() -> None:
+    try:
+        with socket.create_connection(ADDRESS, timeout=2):
+            raise RuntimeError("Port already occupied")
+    except ConnectionRefusedError:
+        return
+    except TimeoutError:
+        # A TCP timeout alone cannot prove the port is free. Never reuse a listener.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            if sys.platform == "win32":
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            probe.bind(ADDRESS)
 
 
 def reachable() -> bool:
-    conn = HTTPConnection("127.0.0.1", 8765, timeout=2)
+    conn = HTTPConnection(*ADDRESS, timeout=2)
     try:
+        try:
+            conn.connect()
+        except (ConnectionRefusedError, TimeoutError):
+            return False
         conn.request("GET", "/api/v1/health")
         response = conn.getresponse()
         if response.status != 200 or json.loads(response.read(256)) != {"status": "ok"}:
             raise RuntimeError("Unexpected health response")
         return True
-    except ConnectionRefusedError:
-        return False
     finally:
         conn.close()
 
@@ -36,8 +54,7 @@ def desktop(expected: int) -> None:
 
 
 def smoke(gui: bool) -> None:
-    if reachable():
-        raise RuntimeError("Port already occupied")
+    require_free_port()
     if json.loads(subprocess.check_output([API, "--check"], timeout=30)) != {"status": "ok"}:
         raise RuntimeError("Invalid executable response")
     with subprocess.Popen([API]) as child:
@@ -61,8 +78,7 @@ def smoke(gui: bool) -> None:
                     child.kill()
                     child.wait()
                     raise
-    if reachable():
-        raise RuntimeError("Listener still running")
+    require_free_port()
     print("Sidecar stop PASS", flush=True)
     if gui:
         desktop(42)
