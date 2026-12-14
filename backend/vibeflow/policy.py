@@ -12,6 +12,7 @@ from .storage import Scope, Store
 
 
 class Action(StrEnum):
+    ADMIN = "admin"
     READ = "read"
     WRITE = "write"
     EXECUTE = "execute"

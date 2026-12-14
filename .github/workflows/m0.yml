@@ -76,15 +76,17 @@ jobs:
         id: backend
         working-directory: backend
         run: |
-          uv run --offline --locked ruff check vibeflow tests sidecar.py smoke.py
-          uv run --offline --locked mypy vibeflow tests sidecar.py smoke.py
+          uv run --offline --locked ruff check vibeflow tests sidecar.py smoke.py managed_smoke.py
+          uv run --offline --locked mypy vibeflow tests sidecar.py smoke.py managed_smoke.py
           uv run --offline --locked python -m pytest -q --junitxml=../ci-reports/pytest.xml
-          uv run --offline --locked pyinstaller --onedir --name vibeflow-api sidecar.py
+          uv run --offline --locked pyinstaller --collect-submodules keyring.backends --onedir --name vibeflow-api sidecar.py
           ./dist/vibeflow-api/vibeflow-api --check
       - name: Sidecar HTTP and process smoke
         id: sidecar
         timeout-minutes: 5
-        run: python backend/smoke.py
+        run: |
+          python backend/smoke.py
+          python backend/managed_smoke.py
       - name: Web
         id: web
         run: |

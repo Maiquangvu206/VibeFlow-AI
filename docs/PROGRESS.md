@@ -61,3 +61,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1-04/05 Gateway và ResourceManager, lease, pause, cancel, stop, recover. Linux pytest 15/15, mypy 18 file và Ruff PASS. psutil lấy mẫu thật, chỉ fake có tác vụ, OCI/VM BLOCKED, chưa cưỡng chế cây tiến trình thật.
 
 - M1-03 phiên 256 bit, TTL 15 phút, revoke. Keyring native theo nền tảng, không fallback. Linux pytest 17/17, Ruff, mypy 20 file PASS. Test vault bằng mock, kho OS thật NOT_RUN.
+
+- M1-03/05 Linux pytest 19/19, Ruff, mypy 23 file, rustfmt, Rust bridge 1 test, policy 2/2 và actionlint PASS. PyInstaller với keyring, smoke.py và managed_smoke.py PASS gồm lỗi trùng cổng và revoke. Chưa build Tauri M1. Chỉ chạy quản trị khi bật --managed.

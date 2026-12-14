@@ -23,7 +23,8 @@ class DesktopPolicy(unittest.TestCase):
         directives = [part.split() for part in SECURITY["csp"].split(";") if part.strip()]
         self.assertCountEqual(directives, [
             ["default-src", "'self'"],
-            ["connect-src", "'self'", "http://127.0.0.1:8765"],
+            ["connect-src", "'self'", "ipc:", "http://ipc.localhost", "http://127.0.0.1:8765"],
+            ["frame-src", "'none'"],
             ["object-src", "'none'"],
             ["base-uri", "'none'"],
         ])
