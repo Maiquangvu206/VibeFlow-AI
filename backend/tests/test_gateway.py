@@ -1,0 +1,89 @@
+from pathlib import Path
+from typing import Literal
+from unittest.mock import patch
+from uuid import UUID, uuid4
+
+import pytest
+
+from vibeflow.gateway import Job, Limits, SandboxGateway, Usage, VMProvider
+from vibeflow.ledger import Approvals, Audit
+from vibeflow.policy import Action, Intent, PolicyManager, PolicyValidator, Rule
+from vibeflow.storage import Store
+
+
+class Fake:
+    def __init__(self) -> None:
+        self.active: dict[UUID, Job] = {}
+
+    def capability(self) -> Literal["simulation"]:
+        return "simulation"
+
+    def start(self, job: Job) -> None:
+        assert not (job.privileged or job.network or job.host_mounts)
+        self.active[job.lease] = job
+
+    def cancel_tree(self, lease: UUID) -> None:
+        del self.active[lease]
+
+
+def test_blocked_and_stop(tmp_path: Path) -> None:
+    db = Store(tmp_path / "db")
+    a, b = db.create(uuid4()), db.create(uuid4())
+    cmd = Intent(uuid4(), Action.EXECUTE, uuid4(), "abc")
+    for scope in (a, b):
+        PolicyManager(db).publish(scope, PolicyValidator(company={cmd.action: Rule.FLEXIBLE}))
+    for gateway in (SandboxGateway(db), SandboxGateway(db, VMProvider())):
+        assert gateway.dispatch(a, cmd) == "BLOCKED"
+    fake = Fake()
+    gate = SandboxGateway(db, fake)
+    with patch.object(gate.resources, "sample", return_value=Usage(0, 4096, 4096, 5, 0)):
+        assert gate.dispatch(a, cmd) == "SIMULATED"
+        with pytest.raises(PermissionError):
+            gate.cancel(b, next(iter(fake.active)))
+        assert gate.dispatch(a, cmd) == "LIMIT"
+        assert gate.dispatch(b, cmd) == "SIMULATED"
+        gate.pause(a)
+        assert gate.dispatch(a, cmd) == "STOPPED"
+        assert len(fake.active) == 1
+        gate.emergency_stop()
+        assert not fake.active
+        restarted = SandboxGateway(Store(db.path), fake)
+        assert restarted.stopped() and restarted.dispatch(b, cmd) == "STOPPED"
+        assert Audit(db).verify(a)
+
+
+def test_limits_expiry_and_crash(tmp_path: Path) -> None:
+    db = Store(tmp_path / "db")
+    a = db.create(uuid4())
+    fake = Fake()
+    gate = SandboxGateway(db, fake)
+    gate.resources.configure(a, Limits(seconds=1))
+    cmd = Intent(uuid4(), Action.INSTALL, uuid4(), "a")
+    config = PolicyValidator(company={cmd.action: Rule.FLEXIBLE})
+    PolicyManager(db).publish(a, config)
+    approvals = Approvals(db)
+    with patch.object(gate.resources, "sample", return_value=Usage(98, 0, 0, 4, 0)):
+        assert gate.dispatch(a, cmd) == "LIMIT"
+    with patch.object(gate.resources, "sample", return_value=Usage(0, 4096, 4096, 4, 0)):
+        key = approvals.request(a, cmd)
+        approvals.approve(a, key, a.owner)
+        with patch("time.time", return_value=9999999999):
+            assert gate.dispatch(a, cmd, key) == "APPROVAL"
+        PolicyManager(db).publish(a, config)
+        assert gate.dispatch(a, cmd, key) == "APPROVAL"
+        for crash in (False, True):
+            key = approvals.request(a, cmd)
+            approvals.approve(a, key, a.owner)
+            assert gate.dispatch(a, cmd, key) == "SIMULATED"
+            if crash:
+                fresh = SandboxGateway(Store(db.path))
+                fresh.recover(a)
+                with db.scoped(a) as c:
+                    assert c.exec_driver_sql(
+                        "SELECT state FROM leases WHERE project_id=? ORDER BY rowid DESC LIMIT 1",
+                        (a.key,),
+                    ).scalar_one() == "interrupted"
+            else:
+                with patch("time.time", return_value=9999999999):
+                    gate.expire(a)
+                assert not fake.active

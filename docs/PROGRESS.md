@@ -57,3 +57,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1-01 workspace. Linux pytest 11/11, Ruff, mypy 13 file PASS. Kiểm tra symlink, hardlink, traversal và blob bị đổi. Junction Windows NOT_RUN. Chỉ dùng cây riêng tin cậy, chưa cho worker ghi đồng thời.
 
 - M1-02/03 pytest 13/13, Ruff, mypy 16 file PASS Linux. Không chia sẻ approval, chống replay, kiểm tra băm audit. Chưa có neo tin cậy ngoài DB, quyền owner từ kênh quản trị nội bộ.
+
+- M1-04/05 Gateway và ResourceManager, lease, pause, cancel, stop, recover. Linux pytest 15/15, mypy 18 file và Ruff PASS. psutil lấy mẫu thật, chỉ fake có tác vụ, OCI/VM BLOCKED, chưa cưỡng chế cây tiến trình thật.
