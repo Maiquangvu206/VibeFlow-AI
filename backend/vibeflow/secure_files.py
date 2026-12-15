@@ -127,7 +127,8 @@ def read_regular(root: Path, name: str) -> bytes:
             return data
 
 
-def create_regular(root: Path, name: str, data: bytes) -> None:
+@contextmanager
+def staged_regular(root: Path, name: str, data: bytes) -> Iterator[None]:
     parts = components(name)
     with _parent(root, parts, True) as parent:
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
@@ -135,7 +136,26 @@ def create_regular(root: Path, name: str, data: bytes) -> None:
             fd = os.open(root / name, flags | os.O_BINARY, 0o600)
         else:
             fd = os.open(parts[-1], flags | os.O_NOFOLLOW, 0o600, dir_fd=parent)
-        with os.fdopen(fd, "wb") as f:
-            if not os.path.samestat(checked(root, name).lstat(), os.fstat(fd)):
-                raise PermissionError("target replaced")
-            f.write(data)
+        identity = os.fstat(fd)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                if not os.path.samestat(checked(root, name).lstat(), identity):
+                    raise PermissionError("target replaced")
+                f.write(data)
+            yield
+        except BaseException:
+            # The transaction failed. Never remove an existing or substituted file.
+            path = checked(root, name)
+            current = path.lstat() if parent is None else os.stat(
+                parts[-1], dir_fd=parent, follow_symlinks=False)
+            if current.st_nlink == 1 and os.path.samestat(identity, current):
+                if parent is None:
+                    path.unlink()
+                else:
+                    os.unlink(parts[-1], dir_fd=parent)
+            raise
+
+
+def create_regular(root: Path, name: str, data: bytes) -> None:
+    with staged_regular(root, name, data):
+        pass

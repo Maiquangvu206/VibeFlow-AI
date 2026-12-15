@@ -1,5 +1,6 @@
 """Local client records inside the authenticated installation's private workspace."""
 from base64 import b64decode
+from contextlib import ExitStack
 from datetime import UTC, datetime
 from io import BytesIO
 import json
@@ -9,7 +10,7 @@ from zipfile import BadZipFile, ZipFile
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .secure_files import components, create_regular
+from .secure_files import components, staged_regular
 from .storage import Scope
 from .workspace import WorkspaceManager, digest
 
@@ -60,7 +61,7 @@ class Portal:
         scope = self.scope
         with self.ws.db.lock:
             root = self.ws.directory(scope)
-            with self.ws.db.scoped(scope) as c:
+            with ExitStack() as uploads, self.ws.db.scoped(scope) as c:
                 names = {str(k): str(v) for k, v in c.exec_driver_sql(
                     "SELECT id,name FROM client_projects WHERE project_id=?", (scope.key,))}
                 if req.op == "list":
@@ -111,7 +112,7 @@ class Portal:
                         used: int = c.exec_driver_sql("SELECT coalesce(sum(size),0) FROM client_events WHERE project_id=?", (scope.key,)).scalar_one()
                         if used + len(raw) > 12 * 1048576:
                             raise ValueError("quota")
-                        create_regular(root, f"documents/{pid}/{eid}", raw)
+                        uploads.enter_context(staged_regular(root, f"documents/{pid}/{eid}", raw))
                         event.update(size=len(raw), hash=digest(raw))
                     elif not req.text:
                         raise ValueError("empty")

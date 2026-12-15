@@ -54,3 +54,23 @@ def test_portal(tmp_path: Path) -> None:
     history = reopened.apply(Input(op="read", project=a))["events"]
     assert isinstance(history, list)
     assert [e["text"] for e in history if e["op"] == "approve"] == ["spec0", "spec1"]
+
+
+def test_upload_rollback_keeps_prior_blob(tmp_path: Path) -> None:
+    db = Store(tmp_path / "db")
+    ws = WorkspaceManager(db, tmp_path / "ws")
+    scope = db.create(uuid4())
+    portal = Portal(ws, scope)
+    pid = UUID(str(portal.apply(Input(op="create", text="test"))["project"]))
+    upload = Input(op="upload", project=pid, text="a.txt", data="YWJj")
+    before = portal.apply(upload)
+    folder = ws.directory(scope) / "documents" / str(pid)
+    original, = folder.iterdir()
+    with db.scoped(scope) as c:
+        c.exec_driver_sql("CREATE TRIGGER fail_upload BEFORE INSERT ON client_events "
+                          "BEGIN SELECT RAISE(ABORT,'fixture'); END")
+    with pytest.raises(IntegrityError):
+        portal.apply(upload)
+    assert list(folder.iterdir()) == [original]
+    assert original.read_bytes() == b"abc"
+    assert portal.apply(Input(op="read", project=pid)) == before
