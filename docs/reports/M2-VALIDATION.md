@@ -1,5 +1,24 @@
 # M2 · Client Portal · 15/12/2026
 
+**BLOCKED chờ CI native** cho thay đổi 06d8160 và 5170481. M1 PASS tại 91eb15b. Chưa mở M3.
+
+## Bằng chứng theo SHA
+
+[Run 49480673985](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49480673985) PASS 4/4 trên bf88c252bfdaddf1b2748e4a4096bf30e79c6873. Đã đọc log và ZIP, đối chiếu SHA status.txt. XML không có test bỏ qua. Cả ba OS PASS Tauri release và instrumented, sidecar health, Portal IPC, WebView online/offline, Security Center, shutdown và vault. WebView lần này chưa thao tác Portal.
+
+| Runner | Job | Artifact | Kết quả |
+|---|---|---|---|
+| Windows | 152323090636 | 16850473864 | PASS 32 pytest, 4 Vitest, 2 Rust |
+| Ubuntu | 152323090641 | 16851933086 | PASS 32 pytest, 4 Vitest, 2 Rust, OCI 4/4 |
+| macOS | 152323090381 | 16851723672 | PASS 32 pytest, 4 Vitest, 2 Rust |
+| Security | 152323090643 | 16851791538 | PASS Gitleaks, npm, pip, Cargo 378 dependency |
+
+06d8160 dọn blob mới khi rollback. Trigger thử gây lỗi ghi, xác nhận lịch sử và file cũ còn nguyên. Không suy ra khả năng phục hồi sau mất điện. 5170481 thêm smoke trên profile tạm, kiểm tra trực tiếp lịch sử SQLite và bytes sau khi đóng. Docker Linux PASS 34 pytest, Ruff, mypy 34 file, 4 Vitest, Biome, tsc, build Vite, 2 test Rust bridge, node --check. Sidecar đóng gói PASS HTTP, stop và Portal IPC. rustfmt BLOCKED do image thiếu component.
+
+Native và Security trên revision mới NOT_RUN. Sau khi chủ repo push, xác minh đúng SHA mới, đủ các bước trên và log Portal WebView PASS. Mã lỗi 50 khởi tạo, 51 tạo và chat, 52 upload, 53 baseline, 54 từ chối và duyệt thay đổi, 55 cách ly và xung đột, 56 mở lại. Kiểm thử fixture của hàm kiểm tra DB không thay thế WebView thật.
+
+## Hồ sơ triển khai ban đầu
+
 Đã triển khai cục bộ. Chờ kiểm tra native đúng revision. Không dùng CI M1 để kết luận M2.
 
 - 486d726 thêm migration 002 và Portal. Dự án khách hàng thuộc vùng riêng đã khởi tạo của chủ cài đặt M1. Truy vấn theo scope và ID dự án con. Cùng chủ thấy danh sách tên. Không giả định hỗ trợ nhiều tài khoản. Mỗi tài liệu nằm ở documents/<UUID dự án>/<UUID sự kiện> trong workspace. Chỉ lưu blob và hash, không mở hoặc thực thi tài liệu.

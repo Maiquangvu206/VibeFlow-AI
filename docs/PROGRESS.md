@@ -117,3 +117,5 @@ Run 49329860897, SHA 91eb15b. Đã đọc 3 ZIP. Windows và Ubuntu PASS 30 pyte
 - M2 rollback. Giữ handle qua commit, chỉ dọn đúng file mới khi lỗi. Test trigger ép INSERT lỗi, bảo toàn blob cũ và lịch sử. Linux PASS 33 pytest, Ruff, mypy 34 file. SEC-03/05 còn mở.
 
 - M2 thêm --portal-smoke trong build smoke và profile tạm. Linux PASS node --check, 34 pytest, Ruff, mypy, 2 Rust bridge, 4 Vitest, Biome, tsc, Vite, sidecar và Portal IPC. Kiểm tra hậu điều kiện bằng fixture. Native mới NOT_RUN, rustfmt thiếu trong image.
+
+- M2 run 49480673985 PASS 4 job tại bf88c25, đọc đủ ZIP. M2 BLOCKED chờ push thủ công và CI mới cho 06d8160 và 5170481. SEC-01 đến SEC-05 còn mở. Chưa M3.
