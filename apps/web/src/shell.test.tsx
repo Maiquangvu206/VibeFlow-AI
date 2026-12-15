@@ -53,3 +53,23 @@ it("shows verified status, then clears it after an IPC failure", async () => {
   await act(async () => root.unmount());
   vi.unstubAllGlobals();
 });
+it("switches client history without carrying over approval", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const projects={a:"Alpha",b:"Beta"};
+  const control=vi.fn().mockResolvedValueOnce('{"project":"owner"}')
+    .mockResolvedValueOnce(JSON.stringify({projects}))
+    .mockResolvedValueOnce(JSON.stringify({projects,project:"a",events:[{id:"one",op:"proposal",text:"alpha-only",hash:"digest",created:"2026-01-01",revision:0}]}))
+    .mockResolvedValueOnce(JSON.stringify({projects,project:"b",events:[]}));
+  const host=document.createElement("div");
+  const root=createRoot(host);
+  await act(async()=>root.render(<Shell probe={async()=>true} control={control}/>));
+  const click=async(index:number)=>act(async()=>host.querySelectorAll<HTMLButtonElement>(".portal button")[index].click());
+  await click(0);
+  await click(2);
+  expect(host.textContent).toContain("alpha-only");
+  await click(3);
+  expect(host.textContent).not.toContain("alpha-only");
+  expect(host.querySelector(".portal h2")?.textContent).toContain("Beta");
+  await act(async()=>root.unmount());
+  vi.unstubAllGlobals();
+});

@@ -1,6 +1,7 @@
 import { createInstance } from "i18next";
 import { useEffect, useState } from "react";
 import { type Control, SecurityCenter } from "./security";
+import { Portal } from "./portal";
 
 const resources = {
   vi: { translation: { client:"Khách hàng", admin:"Quản trị", language:"Ngôn ngữ", checking:"Đang kiểm tra", online:"Sẵn sàng", offline:"Không kết nối được", retry:"Kiểm tra lại", service:"Dịch vụ cục bộ", projects:"Chưa có dự án", mode:"AI và thực thi lệnh đang tắt" } },
@@ -40,7 +41,7 @@ export function Shell({probe, control}: {probe: (signal: AbortSignal) => Promise
     </header>
     <nav>{["client","admin"].map(key=><button type="button" key={key} aria-pressed={page===key} onClick={()=>setPage(key)}>{t(key)}</button>)}</nav>
     <h1>{t(page)}</h1>
-    <p>{t(page==="client"?"projects":"mode")}</p>
+    {page==="client" && control ? <Portal lang={lang} control={control}/> : <p>{t(page==="client"?"projects":"mode")}</p>}
     <section>
       <div><strong>{t("service")}</strong><div aria-live="polite" data-state={state}>{t(state)}</div></div>
       <button type="button" disabled={state==="checking"} onClick={()=>{ setState("checking"); }}>{t("retry")}</button>

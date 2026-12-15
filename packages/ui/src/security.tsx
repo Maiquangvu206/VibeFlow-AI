@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 const pages = ["overview","sandbox","permissions","pending","events","audit","vault","limits","recovery","emergency"] as const;
 type Page = typeof pages[number];
 type Operation = "status" | "initialize" | "backup" | "checkpoint" | "restore" | "pause" | "stop" | "resume" | "revoke";
-export type Control = (operation: Operation) => Promise<string>;
+export type Control = (operation: Operation | `portal ${string}`) => Promise<string>;
 
 const labels: Record<string, [string,string,string]> = {
   title:["Trung tâm bảo mật","Security center","セキュリティセンター"],

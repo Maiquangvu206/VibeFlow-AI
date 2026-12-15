@@ -26,3 +26,10 @@ section { padding:1.5rem; background:white; border:1px solid #d2dae6; border-rad
   .security aside { flex-direction:row; overflow-x:auto; border-right:none; border-bottom:1px solid #d2dae6 }
   .security aside button { white-space:nowrap }
 }
+.portal { border:1px solid #c4cedd; border-radius:1rem; padding:1rem; background:white; min-width:0; overflow-wrap:anywhere }
+.portal :is(input,textarea,button) { font:inherit; margin:.35rem; max-width:95% }
+.portal :is(input,textarea) { border:1px solid #9baaca; padding:.6rem; border-radius:.5rem }
+.portal textarea { display:block; width:92%; min-height:6rem }
+.portal li { white-space:pre-wrap; border-bottom:1px solid #d2dae6; padding:.8rem 0 }
+.portal time { font-size:.8rem; color:#51647b }
+.portal label { display:block }
