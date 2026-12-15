@@ -18,6 +18,7 @@ from .policy import (
     PolicyVersioning,
 )
 from .recovery import backup
+from .portal import Input, Portal
 from .secure_files import create_regular, read_regular
 from .storage import Scope, Store
 from .workspace import WorkspaceManager
@@ -168,13 +169,19 @@ def serve(control: Control, source: TextIO, sink: TextIO) -> None:
     # First line goes only to the native parent's anonymous pipe.
     try:
         print(control.session.issue(), file=sink, flush=True)
-        while line := source.readline(1025):
-            if len(line) > 1024 or not line.endswith("\n"):
+        while line := source.readline(1500101):
+            if len(line) > 1500100 or not line.endswith("\n"):
                 break
             try:
                 token, operation = line.strip().split(" ", 1)
-                request = Request(token=SecretStr(token), operation=Command(operation))
-                reply = control.handle(request)
+                if operation.startswith("portal "):
+                    control.session.require(token)
+                    if not control.scope:
+                        raise PermissionError("initialize first")
+                    reply = Portal(control.ws, control.scope).apply(Input.model_validate_json(operation[7:]))
+                else:
+                    request = Request(token=SecretStr(token), operation=Command(operation))
+                    reply = control.handle(request)
             except Exception:
                 reply = {"error": "denied"}
             print(json.dumps(reply), file=sink, flush=True)

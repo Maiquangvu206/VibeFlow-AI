@@ -63,6 +63,18 @@ def check() -> None:
                             raise RuntimeError("invalid session")
                     elif data.get("sandbox") != "blocked" or data.get("stopped") != (op == "stop"):
                         raise RuntimeError("control")
+                    if op == "initialize":
+                        for session in ("invalid", token):
+                            payload = json.dumps({"op": "create", "text": "Dự án thử"})
+                            child.stdin.write(f"{session} portal {payload}\n")
+                            child.stdin.flush()
+                            result = json.loads(child.stdout.readline())
+                            if session == "invalid":
+                                if result != {"error": "denied"}:
+                                    raise RuntimeError("unauthorized portal")
+                            elif result["projects"] != {result["project"]: "Dự án thử"}:
+                                raise RuntimeError("portal isolation")
+                        print("Portal IPC PASS")
                 if not reachable():
                     raise RuntimeError("health")
                 conflict = subprocess.run([API, "--managed"], input=b"", capture_output=True,

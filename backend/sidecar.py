@@ -15,6 +15,9 @@ def managed() -> None:
 
     if sys.stdin.isatty() or sys.stdout.isatty():
         raise SystemExit(2)
+    from io import TextIOWrapper
+    if isinstance(sys.stdin, TextIOWrapper):
+        sys.stdin.reconfigure(encoding="utf-8")
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         if sys.platform == "win32":
             listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)

@@ -137,6 +137,9 @@ impl Bridge {
 }
 
 fn allowed(operation: &str) -> bool {
+    if let Some(data) = operation.strip_prefix("portal ") {
+        return data.len() <= 1_500_000 && !data.contains(['\r', '\n']);
+    }
     matches!(
         operation,
         "status"
@@ -156,6 +159,8 @@ fn restrict_control_protocol() {
     assert!(allowed("status"));
     assert!(!allowed("status\nstop"));
     assert!(!allowed("execute"));
+    assert!(allowed("portal {}"));
+    assert!(!allowed("portal {}\nstop"));
 }
 
 #[test]

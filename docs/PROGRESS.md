@@ -109,3 +109,5 @@ Run 49329860897, SHA 91eb15b. Đã đọc 3 ZIP. Windows và Ubuntu PASS 30 pyte
 - M2 FR-02/04/05. Migration 002, project con trong scope cài đặt, kiểm tra hash và chống replay. Docker Linux 32 pytest, Ruff, mypy 34 file PASS. Tài liệu chỉ lưu, chưa phân tích nội dung.
 
 - M2 giao diện vi/en/ja trên Desktop managed. Docker Linux PASS Biome, tsc, Vitest 4/4 gồm đổi project và bỏ nội dung duyệt cũ, Vite build. UI dùng mock trong Vitest, chờ kiểm tra native.
+
+- M2 IPC. Rust 2 test PASS, từ chối chèn dòng. Sidecar đóng gói Linux PASS health, stop, handshake, phiên sai, tạo dự án tiếng Việt, revoke, port conflict và shutdown. 32 pytest, Ruff và mypy PASS.
