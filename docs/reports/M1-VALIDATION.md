@@ -1,5 +1,18 @@
 # M1 · Secure Foundation · 15/12/2026
 
+**PASS · nghiệm thu M1** tại 91eb15b304c2d85effa77b7a10ee635f77653ab3. [Run 49329860897](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49329860897) kết thúc success. Đã mở ZIP, so SHA status.txt, XML và log. Mỗi OS PASS 30 pytest, 3 Vitest, 2 Rust, không bỏ qua test, build release và instrumented, sidecar health/stop, WebView online/offline và managed Security Center shutdown.
+
+| Job | Artifact | Bằng chứng |
+|---|---|---|
+| macOS 152309182145 | 16848858570 | PASS Keychain |
+| Windows 152309182185 | 16848794033 | PASS Credential Manager |
+| Ubuntu 152309181739 | 16848349627 | PASS Secret Service và Docker 4/4 |
+| Security 152309184825 | 16848637219 | PASS Gitleaks, npm, pip và Cargo 378 dependency |
+
+vault.txt xác nhận ghi, đọc, cách ly project, sai owner, xóa. OCI chỉ áp dụng Ubuntu, đủ pressure, expiration, Stop và cleanup sau supervisor exit. Ubuntu lần 2 từng FAIL managed, lần 3 PASS cùng SHA, chưa rõ nguyên nhân gián đoạn. Gate isolation, policy, recovery và deny host đạt trong phạm vi ADR-011. [Rủi ro mở](../SECURITY_BACKLOG.md) vẫn giới hạn phát hành và workload. Mở M2.
+
+## Lịch sử lần đầu
+
 **BLOCKED tại cổng M1 do thiếu runner macOS.** [Run 49329860897](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49329860897) lần 1 trên main, SHA 91eb15b304c2d85effa77b7a10ee635f77653ab3, kết luận chung FAIL. Chỉ dùng log và ZIP của SHA này. Đã đối chiếu SHA trong từng status.txt, pytest.xml, vitest.xml, vault.txt và oci.txt khi có. Chưa mở M2.
 
 | Job | pytest / Vitest / Rust | Build native, WebView, Security Center, sidecar và shutdown | Vault | Artifact |
