@@ -121,3 +121,5 @@ Run 49329860897, SHA 91eb15b. Đã đọc 3 ZIP. Windows và Ubuntu PASS 30 pyte
 - M2 run 49480673985 PASS 4 job tại bf88c25, đọc đủ ZIP. M2 BLOCKED chờ push thủ công và CI mới cho 06d8160 và 5170481. SEC-01 đến SEC-05 còn mở. Chưa M3.
 
 - M2 PASS d34cdd7, CI 49482543333 đủ bốn ZIP và Portal WebView trên cả ba OS. Bắt đầu M3.
+
+- M3 runtime. Linux Docker 35 pytest, Ruff, mypy 36 file PASS. Kiểm tra offline, timeout, hủy và context bằng hợp đồng. Không có listener 127.0.0.1:11434, smoke suy luận thật BLOCKED.
