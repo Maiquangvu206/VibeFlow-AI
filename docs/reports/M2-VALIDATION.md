@@ -1,5 +1,18 @@
 # M2 · Client Portal · 15/12/2026
 
+**PASS · nghiệm thu M2** tại d34cdd740be6486e496081ca15f367da305a05c7. [Run 49482543333](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49482543333) PASS 4/4. Đã mở bốn ZIP và so SHA, XML, status và log. Mỗi OS PASS 34 pytest, 4 Vitest không skip, 2 Rust không lọc, release, sidecar, WebView, shutdown, vault. Portal IPC và Portal WebView PASS gồm hai dự án, upload, chat, duyệt, từ chối, xung đột, cách ly, đọc DB và blob sau shutdown. Đạt cổng hai dự án độc lập và lịch sử bất biến trong phạm vi M2.
+
+| Job | Artifact | Bằng chứng riêng |
+|---|---|---|
+| Windows 152329344722 | 16852207112 | Credential Manager |
+| Ubuntu 152329344470 | 16852167090 | Secret Service và OCI 4/4 |
+| macOS 152329344545 | 16851644687 | Keychain |
+| Security 152329344173 | 16851644291 | Gitleaks, npm, pip và Cargo 378 dependency |
+
+OCI chỉ áp dụng Ubuntu. SEC-01 đến SEC-05 vẫn mở. Mở M3.
+
+## Lịch sử trước nghiệm thu
+
 **BLOCKED chờ CI native** cho thay đổi 06d8160 và 5170481. M1 PASS tại 91eb15b. Chưa mở M3.
 
 ## Bằng chứng theo SHA

@@ -119,3 +119,5 @@ Run 49329860897, SHA 91eb15b. Đã đọc 3 ZIP. Windows và Ubuntu PASS 30 pyte
 - M2 thêm --portal-smoke trong build smoke và profile tạm. Linux PASS node --check, 34 pytest, Ruff, mypy, 2 Rust bridge, 4 Vitest, Biome, tsc, Vite, sidecar và Portal IPC. Kiểm tra hậu điều kiện bằng fixture. Native mới NOT_RUN, rustfmt thiếu trong image.
 
 - M2 run 49480673985 PASS 4 job tại bf88c25, đọc đủ ZIP. M2 BLOCKED chờ push thủ công và CI mới cho 06d8160 và 5170481. SEC-01 đến SEC-05 còn mở. Chưa M3.
+
+- M2 PASS d34cdd7, CI 49482543333 đủ bốn ZIP và Portal WebView trên cả ba OS. Bắt đầu M3.
