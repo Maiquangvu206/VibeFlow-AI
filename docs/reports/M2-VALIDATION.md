@@ -1,0 +1,9 @@
+# M2 · Client Portal · 15/12/2026
+
+Đã triển khai cục bộ. Chờ kiểm tra native đúng revision. Không dùng CI M1 để kết luận M2.
+
+- 486d726 thêm migration 002 và Portal. Dự án khách hàng thuộc vùng riêng đã khởi tạo của chủ cài đặt M1. Truy vấn theo scope và ID dự án con. Cùng chủ thấy danh sách tên. Không giả định hỗ trợ nhiều tài khoản. Mỗi tài liệu nằm ở documents/<UUID dự án>/<UUID sự kiện> trong workspace. Chỉ lưu blob và hash, không mở hoặc thực thi tài liệu.
+- 31c6f40 thêm giao diện vi/en/ja. 7b7baef dùng pipe Desktop --managed, không mở API mạng. Khởi tạo vùng riêng trong Quản trị, sau đó tạo hoặc mở dự án ở Khách hàng. Chỉ dùng fixture. Chat lưu tin nhắn người dùng, PM tự động thuộc M3. Tác động thay đổi do người gửi mô tả. Duyệt riêng theo hash nội dung và phiên bản. Từ chối giữ nguyên phiên bản. Không gọi AI hoặc cấp thực thi.
+- Giới hạn mỗi tệp 1 MiB, tổng 12 MiB trong vùng, 500 sự kiện mỗi dự án. TXT/MD UTF-8, PDF kiểm tra dấu đầu/cuối, DOCX kiểm tra container và hạn mức. Chưa kiểm chứng đầy đủ cấu trúc tài liệu, chưa quét malware. Lỗi DB sau tạo file có thể để lại blob chưa tham chiếu. Lịch sử chống UPDATE/DELETE trong luồng SQL thông thường, không chống chủ máy sửa DB. Đọc [backlog](../SECURITY_BACKLOG.md) trước khi dùng dữ liệu thật.
+- Docker Linux PASS migration từ 001 giữ Stop, hai dự án độc lập, sai scope, upload, duyệt sai dự án, replay, phiên bản cũ sau mở lại và chặn xóa. UI Vitest với control mô phỏng kiểm tra chuyển dự án. Smoke PyInstaller kiểm tra IPC thật với token sai và tên tiếng Việt. Rust kiểm tra từ chối chèn dòng.
+- Native Windows/Linux/macOS NOT_RUN trên SHA M2. Khi CI chạy, kiểm tra pytest.xml, vitest.xml, log Portal IPC PASS, Rust, managed shutdown, vault, OCI và security. Smoke WebView hiện kiểm tra Security Center. Chưa có bằng chứng tự động toàn tuyến cho thao tác tạo và duyệt qua WebView. Chưa chuyển M3.

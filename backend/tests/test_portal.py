@@ -32,8 +32,8 @@ def test_portal(tmp_path: Path) -> None:
     a, b = [UUID(str(portal.apply(Input(op="create", text=t))["project"])) for t in ("a","b")]
     portal.apply(Input(op="message", project=a, text="private"))
     portal.apply(Input(op="upload", project=a, text="notes.md", data="YWJj"))
-    with pytest.raises(PermissionError):
-        portal.apply(Input(op="upload", project=a, text="../notes.md", data="YWJj"))
+    for name in ("../notes.md", "bad.pdf", "bad.docx", "file.exe", ".env.txt", "txt"):
+        assert portal.apply(Input(op="upload", project=a, text=name, data="YWJj")) == {"error": "document"}
     assert "private" not in json.dumps(portal.apply(Input(op="read", project=b)))
     with pytest.raises(PermissionError):
         Portal(ws, db.create(uuid4())).apply(Input(op="read", project=a))

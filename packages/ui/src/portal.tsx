@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Control } from "./security";
 
 const labels:Record<string,string[]> = {
+  document:["Tệp không hợp lệ. Kiểm tra tên, định dạng và giới hạn 1 MiB.","Invalid file. Check the name, format and 1 MiB limit.","ファイル名、形式、1 MiB の上限を確認してください。"],
   open:["Mở dự án","Open projects","プロジェクトを開く"],
   create:["Tạo dự án","Create project","新規作成"],
   name:["Tên dự án","Project name","プロジェクト名"],
@@ -39,7 +40,7 @@ export function Portal({control,lang}:{control:Control;lang:string}){
       if(op==="list" && !JSON.parse(await control("status")).project){setError("init");return;}
       let data="";
       if(file){
-        if(!file.size || file.size>1048576) throw Error();
+        if(!file.size || file.size>1048576){setError("document");return;}
         const bytes=new Uint8Array(await file.arrayBuffer());
         for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
       }
@@ -47,6 +48,7 @@ export function Portal({control,lang}:{control:Control;lang:string}){
         text:file?.name??(op==="create"?name:["message","proposal","change"].includes(op)?text:""),
         impact:op==="change"?impact:"",target:pending?.hash??String(revision),data:btoa(data)};
       const next=JSON.parse(await control(`portal ${JSON.stringify(payload)}`));
+      if(next.error==="document"){setError("document");return;}
       if(!next.projects)throw Error();
       setView(next);
       setText("");setImpact("");setName("");

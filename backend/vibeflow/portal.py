@@ -5,7 +5,7 @@ from io import BytesIO
 import json
 from typing import Literal
 from uuid import UUID, uuid4
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,7 +26,7 @@ class Input(BaseModel):
 
 
 def document(name: str, encoded: str) -> bytes:
-    if len(components(name)) != 1 or len(name) > 150:
+    if len(components(name)) != 1 or len(name) > 150 or "." not in name:
         raise ValueError("name")
     raw = b64decode(encoded, validate=True)
     if not 0 < len(raw) <= 1048576:
@@ -39,6 +39,8 @@ def document(name: str, encoded: str) -> bytes:
         if not raw.startswith(b"%PDF-") or not raw.rstrip().endswith(b"%%EOF"):
             raise ValueError("pdf")
     elif suffix == "docx":
+        if raw.count(b"PK\x01\x02") > 500:
+            raise ValueError("too many entries")
         with ZipFile(BytesIO(raw)) as z:
             if (not {"[Content_Types].xml", "word/document.xml"} <= set(z.namelist())
                     or len(z.filelist) > 500 or sum(i.file_size for i in z.filelist) > 8388608
@@ -85,7 +87,7 @@ class Portal:
                         pending = None
                         revision += int(item["op"] == "approve")
                 if req.op != "read":
-                    if len(history) >= 500:
+                    if len(history) >= 500 or (len(history) == 499 and req.op not in ("approve", "reject")):
                         raise ValueError("history limit")
                     eid = str(uuid4())
                     event: dict[str, object] = dict(id=eid, project=pid, op=req.op,
@@ -102,7 +104,10 @@ class Portal:
                         event.update(target=req.target, text=pending["text"],
                                      revision=revision + int(req.op == "approve"))
                     elif req.op == "upload":
-                        raw = document(req.text, req.data)
+                        try:
+                            raw = document(req.text, req.data)
+                        except (BadZipFile, ValueError, RuntimeError, PermissionError):
+                            return {"error": "document"}
                         used: int = c.exec_driver_sql("SELECT coalesce(sum(size),0) FROM client_events WHERE project_id=?", (scope.key,)).scalar_one()
                         if used + len(raw) > 12 * 1048576:
                             raise ValueError("quota")
