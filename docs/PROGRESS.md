@@ -115,3 +115,5 @@ Run 49329860897, SHA 91eb15b. Đã đọc 3 ZIP. Windows và Ubuntu PASS 30 pyte
 - M2 review. Chặn tên thiếu đuôi, tài liệu sai định dạng, dành chỗ cho quyết định. PASS 32 pytest, Ruff, mypy 34 file, Biome, tsc, 4 Vitest và build. M2 chờ CI native, xem docs/reports/M2-VALIDATION.md. Chưa M3.
 
 - M2 rollback. Giữ handle qua commit, chỉ dọn đúng file mới khi lỗi. Test trigger ép INSERT lỗi, bảo toàn blob cũ và lịch sử. Linux PASS 33 pytest, Ruff, mypy 34 file. SEC-03/05 còn mở.
+
+- M2 thêm --portal-smoke trong build smoke và profile tạm. Linux PASS node --check, 34 pytest, Ruff, mypy, 2 Rust bridge, 4 Vitest, Biome, tsc, Vite, sidecar và Portal IPC. Kiểm tra hậu điều kiện bằng fixture. Native mới NOT_RUN, rustfmt thiếu trong image.

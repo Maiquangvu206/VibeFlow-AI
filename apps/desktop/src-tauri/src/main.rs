@@ -40,9 +40,15 @@ fn main() {
         .manage(Mutex::new(child))
         .invoke_handler(tauri::generate_handler![security]);
     #[cfg(feature = "smoke")]
+    let portal = std::env::args_os()
+        .nth(2)
+        .is_some_and(|a| a == "--portal-smoke");
+    #[cfg(feature = "smoke")]
     let builder = builder.plugin(
         tauri::plugin::Builder::<tauri::Wry>::new("smoke")
-            .js_init_script(if managed {
+            .js_init_script(if managed && portal {
+                include_str!("portal.js")
+            } else if managed {
                 include_str!("managed.js")
             } else {
                 include_str!("smoke.js")
@@ -53,6 +59,16 @@ fn main() {
                     "/__smoke/online" => 41,
                     "/__smoke/offline" => 42,
                     "/__smoke/managed" => 43,
+                    "/__smoke/portal" => 44,
+                    "/__smoke/failed" => match url.query() {
+                        Some("51") => 51,
+                        Some("52") => 52,
+                        Some("53") => 53,
+                        Some("54") => 54,
+                        Some("55") => 55,
+                        Some("56") => 56,
+                        _ => 50,
+                    },
                     _ => return true,
                 };
                 webview.app_handle().exit(code);

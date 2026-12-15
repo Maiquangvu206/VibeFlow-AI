@@ -74,3 +74,26 @@ def test_upload_rollback_keeps_prior_blob(tmp_path: Path) -> None:
     assert list(folder.iterdir()) == [original]
     assert original.read_bytes() == b"abc"
     assert portal.apply(Input(op="read", project=pid)) == before
+
+
+def test_webview_persistence_checks(tmp_path: Path) -> None:
+    from managed_smoke import verify_portal
+    from vibeflow.control import Control
+    app = Control(tmp_path / "VibeFlowAI")
+    app._initialize()
+    assert app.scope
+    portal = Portal(app.ws, app.scope)
+    pid = UUID(str(portal.apply(Input(op="create", text="Alpha"))["project"]))
+    portal.apply(Input(op="message", project=pid, text="alpha-private"))
+    portal.apply(Input(op="upload", project=pid, text="alpha.md", data="c2FmZSBmaXh0dXJl"))
+    for rev, approve in ((0, True), (1, False), (1, True)):
+        events = portal.apply(Input(op="change" if rev else "proposal", project=pid,
+                                    target=str(rev), text="test", impact="test"))["events"]
+        assert isinstance(events, list)
+        portal.apply(Input(op="approve" if approve else "reject", project=pid,
+                           target=events[-1]["hash"]))
+    portal.apply(Input(op="create", text="Beta"))
+    verify_portal(tmp_path)
+    portal.apply(Input(op="message", project=pid, text="unexpected"))
+    with pytest.raises(RuntimeError, match="unexpected portal history"):
+        verify_portal(tmp_path)

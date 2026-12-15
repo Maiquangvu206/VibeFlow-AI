@@ -3,12 +3,47 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
 
 from smoke import API, GUI, reachable, require_free_port
+
+
+def verify_portal(root: Path) -> None:
+    database, = root.rglob("VibeFlowAI/state.db")
+    db = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
+    try:
+        project, owner = (database.parent / "active").read_text("ascii").splitlines()
+        projects = dict(db.execute(
+            "SELECT name,client_projects.id FROM client_projects JOIN projects "
+            "ON projects.id=client_projects.project_id WHERE projects.id=? AND owner=?",
+            (project, owner),
+        ))
+        for name, expected in (
+            ("Alpha", "create message upload proposal approve change reject change approve"),
+            ("Beta", "create"),
+        ):
+            events = [json.loads(row[0]) for row in db.execute(
+                "SELECT content FROM client_events WHERE project_id=? AND client=? ORDER BY rowid",
+                (project, projects[name]),
+            )]
+            if [e["op"] for e in events] != expected.split():
+                raise RuntimeError("unexpected portal history")
+            if name == "Alpha":
+                if [e["revision"] for e in events if e["op"] == "approve"] != [1, 2]:
+                    raise RuntimeError("invalid revision history")
+                if events[1]["text"] != "alpha-private" or events[2]["text"] != "alpha.md":
+                    raise RuntimeError("missing message or upload")
+                blob, = (database.parent / "storage").glob(
+                    f"*/documents/{projects[name]}/{events[2]['id']}"
+                )
+                if blob.read_bytes() != b"safe fixture":
+                    raise RuntimeError("invalid document")
+    finally:
+        db.close()
 
 
 def desktop() -> None:
@@ -20,9 +55,9 @@ def desktop() -> None:
         shutil.copytree(API.parent, root / "vibeflow-api")
         env = {**os.environ, "HOME": directory, "LOCALAPPDATA": directory,
                "XDG_DATA_HOME": directory, "USERPROFILE": directory}
-        result = subprocess.run([exe, "--managed"], timeout=75, env=env)
-        if result.returncode != 43:
-            raise RuntimeError("desktop IPC failed")
+        result = subprocess.run([exe, "--managed", "--portal-smoke"], timeout=75, env=env)
+        if result.returncode != 44:
+            raise RuntimeError(f"portal smoke failed (stage/exit {result.returncode})")
         deadline = time.monotonic() + 10
         while True:
             try:
@@ -32,7 +67,9 @@ def desktop() -> None:
                 if time.monotonic() >= deadline:
                     raise
                 time.sleep(0.2)
+        verify_portal(root)
         print("Managed WebView and shutdown PASS")
+        print("Portal WebView projects, upload, chat, approval, rejection, conflict and isolation PASS")
 
 
 def check() -> None:
