@@ -105,3 +105,5 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 Run 49329860897, SHA 91eb15b. Đã đọc 3 ZIP. Windows và Ubuntu PASS 30 pytest, 3 Vitest, 2 Rust, native, WebView, shutdown, vault. Ubuntu OCI PASS 4/4. Security PASS. macOS NOT_RUN vì runner hosted không nhận job. Rerun bị GitHub từ chối 403. Cần Actions write chạy lại macOS cùng SHA. Xem docs/reports/M1-VALIDATION.md. Chưa M2.
 
 - 15/12/2026 M1 PASS SHA 91eb15b, run 49329860897. Native ba OS, vault, OCI, security đạt. Không cấp ngoại lệ. Bắt đầu M2.
+
+- M2 FR-02/04/05. Migration 002, project con trong scope cài đặt, kiểm tra hash và chống replay. Docker Linux 32 pytest, Ruff, mypy 34 file PASS. Tài liệu chỉ lưu, chưa phân tích nội dung.

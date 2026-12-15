@@ -11,6 +11,7 @@ from sqlalchemy.engine import Connection, URL
 from sqlalchemy.pool import NullPool
 
 from .migration_001 import TABLES, definition, revision, upgrade
+from . import migration_002
 
 
 @dataclass(frozen=True)
@@ -32,11 +33,13 @@ def validate(path: Path) -> None:
         schema = dict(db.execute(
             "SELECT name,sql FROM sqlite_master WHERE type IN ('table','view','trigger')"
         ))
-        if set(schema) != {*TABLES, "alembic_version", "sqlite_sequence"}:
+        versions = db.execute("SELECT version_num FROM alembic_version").fetchall() if "alembic_version" in schema else []
+        extra = migration_002.schema if versions == [(migration_002.revision,)] else {}
+        if set(schema) != {*TABLES, *extra, "alembic_version", "sqlite_sequence"}:
             raise ValueError("foreign database")
         if any(schema[key] != definition(key) for key in TABLES):
             raise ValueError("schema mismatch")
-        if db.execute("SELECT version_num FROM alembic_version").fetchall() != [(revision,)]:
+        if any(schema[k] != v for k, v in extra.items()) or (not extra and versions != [(revision,)]):
             raise ValueError("unsupported revision")
         if db.execute("SELECT stopped FROM control WHERE id=1").fetchone() not in ((0,), (1,)):
             raise ValueError("invalid control state")
@@ -82,9 +85,10 @@ class Store:
         )
         with self._engine.connect() as c:
             c.exec_driver_sql("PRAGMA journal_mode=WAL")
-        if fresh:
-            with self._transaction() as c:
+        with self._transaction() as c:
+            if fresh:
                 upgrade(c)
+            migration_002.migrate(c)
 
     @contextmanager
     def _transaction(self) -> Iterator[Connection]:
