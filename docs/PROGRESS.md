@@ -99,3 +99,7 @@ Mỗi phiên cập nhật: ngày, task ID, file, test command/result, commit SHA
 - M1-05. Worker thật tự thoát 124 sau 3 giây, pressure trả CPU_PID_OK và OOMKilled 137. Sau sửa lease, PASS 30 pytest, Ruff, mypy 31 file. Chờ test supervisor qua Docker trên CI main.
 
 - M1 BLOCKED. CI 49326768041 PASS tại 74aa10a. Đến b16aa61 Linux PASS 30 pytest, 3 Vitest, 2 Rust, build web, smoke managed, CSP, capabilities, npm và pip audit. Cần runner main cho gateway Docker, vault và native mới. Chỉ kiểm tra UI tự động đến hết MVP. Chưa M2.
+
+## 15/12/2026 · Cổng M1 BLOCKED
+
+Run 49329860897, SHA 91eb15b. Đã đọc 3 ZIP. Windows và Ubuntu PASS 30 pytest, 3 Vitest, 2 Rust, native, WebView, shutdown, vault. Ubuntu OCI PASS 4/4. Security PASS. macOS NOT_RUN vì runner hosted không nhận job. Rerun bị GitHub từ chối 403. Cần Actions write chạy lại macOS cùng SHA. Xem docs/reports/M1-VALIDATION.md. Chưa M2.

@@ -1,4 +1,32 @@
-# M1 · Secure Foundation · 14/12/2026
+# M1 · Secure Foundation · 15/12/2026
+
+**BLOCKED tại cổng M1 do thiếu runner macOS.** [Run 49329860897](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49329860897) lần 1 trên main, SHA 91eb15b304c2d85effa77b7a10ee635f77653ab3, kết luận chung FAIL. Chỉ dùng log và ZIP của SHA này. Đã đối chiếu SHA trong từng status.txt, pytest.xml, vitest.xml, vault.txt và oci.txt khi có. Chưa mở M2.
+
+| Job | pytest / Vitest / Rust | Build native, WebView, Security Center, sidecar và shutdown | Vault | Artifact |
+|---|---|---|---|---|
+| [Ubuntu](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49329860897/job/151795733760) | PASS 30 / 3 / 2 | PASS | PASS Secret Service | 16776537851 |
+| [Windows](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49329860897/job/151795733853) | PASS 30 / 3 / 2 | PASS | PASS Credential Manager | 16776773947 |
+| [macOS](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49329860897/job/151795733959) | NOT_RUN | NOT_RUN | NOT_RUN Keychain | Không có |
+
+Ubuntu và Windows không bỏ qua test trong XML. Log Rust ghi 0 filtered. Build release và instrumented, HTTP health, online/offline, managed shutdown đều PASS. Hai vault dùng dữ liệu giả để ghi, đọc, cách ly project, từ chối sai owner và xóa. [Security](https://github.com/Maiquangvu206/VibeFlow-AI/actions/runs/49329860897/job/151795733077) PASS, artifact 16775269227. Gitleaks sạch, npm 0, pip-audit không phát hiện lỗ hổng đã biết, Cargo audit 378 dependency.
+
+### Docker qua gateway trên Ubuntu
+
+oci.txt PASS 4/4. Đối chiếu backend/oci_smoke.py và vibeflow/oci.py tại SHA trên. Windows bỏ qua OCI theo ADR-011.
+
+- PASS pressure với CPU 0,5 bị throttle, trần 8 PID, OOMKilled 137 ở 128 MiB.
+- PASS lease 5 giây, xác nhận tiến trình con và thu hồi container. Worker chỉ có loopback, root chỉ đọc, tmpfs riêng, không mount project, host hoặc socket, không fallback host.
+- PASS Emergency Stop giữ khóa và xóa container có tiến trình con.
+- PASS sau khi supervisor thoát, recover xóa container và ghi interrupted. Chưa thử mất điện hoặc daemon hỏng.
+
+### Phân loại theo Threat Model và ADR-011
+
+- **Milestone blocker** duy nhất là macOS. [Annotation GitHub](https://api.github.com/repos/Maiquangvu206/VibeFlow-AI/check-runs/151795733959/annotations) xác nhận runner hosted không nhận job sau nhiều lần thử, có cảnh báo thiếu năng lực arm64. Không có bước nào chạy, log 404, chưa có căn cứ kết luận Keychain lỗi. Tích hợp bị từ chối chạy lại với HTTP 403. Người có quyền Actions write cần chạy lại job macOS của đúng run khi có runner. Kiểm tra SHA, XML, log và vault.txt trước khi mở M2.
+- **Release blocker đề xuất** cho phân phối hoặc dữ liệu thật gồm xác minh chữ ký toàn bộ sidecar, bảo vệ backup chưa mã hóa và ngăn đổi đường dẫn đồng thời trước khi mở workspace cho bên không tin cậy. Cần quyết định của chủ sản phẩm trước khi phát hành.
+- **Accepted limitation** chỉ ghi nhận phạm vi đã quy định tại ADR-011 gồm hai workload cố định và desktop mặc định chặn. Không phê duyệt ngoại lệ bảo mật mới.
+- **Future enhancement** đề xuất neo audit độc lập để phát hiện cắt đuôi hoặc tính lại chuỗi và thử phục hồi khi daemon hoặc máy chủ mất đột ngột. Chưa xác nhận khả năng chống sửa audit bởi quản trị viên.
+
+## Lịch sử trước cổng 15/12/2026
 
 **BLOCKED · chưa nghiệm thu M1.** M0 đã nghiệm thu. Cổng M1 theo [roadmap](../08-roadmap.md) yêu cầu cách ly, policy, phục hồi và từ chối chạy trên host. Chưa có bằng chứng native cho bản sửa mới, vault thật và tích hợp sandbox. Giữ nguyên Definition of Done. Chưa triển khai M2.
 
