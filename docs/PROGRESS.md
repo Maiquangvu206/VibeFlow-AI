@@ -123,3 +123,5 @@ Run 49329860897, SHA 91eb15b. Đã đọc 3 ZIP. Windows và Ubuntu PASS 30 pyte
 - M2 PASS d34cdd7, CI 49482543333 đủ bốn ZIP và Portal WebView trên cả ba OS. Bắt đầu M3.
 
 - M3 runtime. Linux Docker 35 pytest, Ruff, mypy 36 file PASS. Kiểm tra offline, timeout, hủy và context bằng hợp đồng. Không có listener 127.0.0.1:11434, smoke suy luận thật BLOCKED.
+
+- M3 advisory. PASS 37 pytest, Ruff, mypy 39 file Linux. PM giả kiểm tra cách ly project, FTS5, không tự duyệt, cấm chu trình, hạ verdict thiếu evidence. Không có bằng chứng suy luận thật.

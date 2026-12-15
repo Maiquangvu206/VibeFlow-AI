@@ -19,6 +19,7 @@ from .policy import (
 )
 from .recovery import backup
 from .portal import Input, Portal
+from .pm import Manager, PMInput
 from .secure_files import create_regular, read_regular
 from .storage import Scope, Store
 from .workspace import WorkspaceManager
@@ -68,6 +69,7 @@ class Control:
         self.vault = CredentialStore(self.db)
         self.pointer = self.root / "active"
         self.scope: Scope | None = None
+        self.pm: Manager | None = None
         if self.pointer.exists():
             if self.pointer.is_symlink():
                 raise PermissionError("redirect")
@@ -89,6 +91,8 @@ class Control:
     def handle(self, request: Request) -> dict[str, object]:
         self.session.require(request.token.get_secret_value())
         op = request.operation
+        if self.pm and op in (Command.STOP, Command.PAUSE, Command.REVOKE):
+            self.pm.stop()
         if op == Command.REVOKE:
             self.session.revoke()
             return {"revoked": True}
@@ -178,7 +182,13 @@ def serve(control: Control, source: TextIO, sink: TextIO) -> None:
                     control.session.require(token)
                     if not control.scope:
                         raise PermissionError("initialize first")
-                    reply = Portal(control.ws, control.scope).apply(Input.model_validate_json(operation[7:]))
+                    portal = Portal(control.ws, control.scope)
+                    if operation.startswith("portal pm "):
+                        if control.pm is None:
+                            control.pm = Manager(portal)
+                        reply = control.pm.handle(PMInput.model_validate_json(operation[10:]))
+                    else:
+                        reply = portal.apply(Input.model_validate_json(operation[7:]))
                 else:
                     request = Request(token=SecretStr(token), operation=Command(operation))
                     reply = control.handle(request)
@@ -186,4 +196,6 @@ def serve(control: Control, source: TextIO, sink: TextIO) -> None:
                 reply = {"error": "denied"}
             print(json.dumps(reply), file=sink, flush=True)
     finally:
+        if control.pm:
+            control.pm.stop()
         control.session.revoke()
